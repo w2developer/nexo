@@ -8,7 +8,6 @@
         Clock,
         CheckCircle2,
         Loader2,
-        RefreshCw,
         KeyRound,
         Globe,
         MessageSquare,
@@ -17,19 +16,18 @@
     import { toast } from '@/composables/useToast';
 
     import Card from '@/components/ui/Card.vue';
-    import CardContent from '@/components/ui/CardContent.vue';
     import Button from '@/components/ui/Button.vue';
     import Input from '@/components/ui/Input.vue';
     import Select from '@/components/ui/Select.vue';
     import FormGroup from '@/components/ui/FormGroup.vue';
     import Modal from '@/components/ui/Modal.vue';
+    import Avatar from '@/components/ui/Avatar.vue';
 
     const PREPOSICOES_NOME = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
     const PRAZO_REVERSAO_MS = 7 * 24 * 60 * 60 * 1000;
 
     const abaAtiva = ref('pendentes');
     const carregando = ref(true);
-    const atualizando = ref(false);
     const processandoId = ref(null);
 
     const termoPesquisa = ref('');
@@ -93,6 +91,20 @@
         { label: 'Concluídas', value: 'concluida' },
         { label: 'Recusadas', value: 'recusada' }
     ];
+
+    const temFiltrosAtivos = computed(() => {
+        return Boolean(
+            termoPesquisa.value.trim() ||
+            filtroCurso.value !== 'todos' ||
+            (abaAtiva.value === 'historico' && filtroStatusHistorico.value !== 'todos')
+        );
+    });
+
+    const limparFiltros = () => {
+        termoPesquisa.value = '';
+        filtroCurso.value = 'todos';
+        filtroStatusHistorico.value = 'todos';
+    };
 
     const formatarNome = (nome) => {
         if (!nome) return '';
@@ -275,8 +287,6 @@
     const carregarRegistros = async (silencioso = false) => {
         if (!silencioso) {
             carregando.value = true;
-        } else {
-            atualizando.value = true;
         }
 
         try {
@@ -305,7 +315,6 @@
             toast.error('Erro', 'Não foi possível carregar as solicitações de atividades.');
         } finally {
             carregando.value = false;
-            atualizando.value = false;
         }
     };
 
@@ -464,98 +473,75 @@
 </script>
 
 <template>
-    <div class="space-y-6">
-        <!-- Cabecalho e Abas -->
-        <Card>
-            <CardContent class="p-4 sm:p-6 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <h1 class="text-xl font-bold tracking-tight text-foreground">
-                            Validação de Atividades
-                        </h1>
-                        <p class="text-sm text-muted-foreground">
-                            Confirme ou recuse solicitações enviadas pelos alunos e acompanhe o histórico de pontuações.
-                        </p>
-                    </div>
+    <div class="w-full space-y-5 pb-12">
+        <!-- Cabecalho Limpo da Pagina -->
+        <div class="space-y-1">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                Validação de Atividades
+            </h1>
+            <p class="text-xs sm:text-sm text-muted-foreground">
+                Confirme ou recuse solicitações enviadas pelos alunos e acompanhe o histórico de pontuações.
+            </p>
+        </div>
 
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        class="h-9 self-start sm:self-auto bg-background border-border text-foreground hover:bg-muted"
-                        :disabled="carregando || atualizando"
-                        @click="carregarRegistros(true)"
-                    >
-                        <RefreshCw class="w-4 h-4 mr-1.5" :class="{ 'animate-spin': atualizando }" />
-                        Atualizar
-                    </Button>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2 pt-1">
+        <!-- Card Unico: Abas, Filtros e Listagem -->
+        <Card class="min-h-[60dvh] flex flex-col overflow-hidden">
+            <!-- Barra Superior Integrada -->
+            <div class="p-4 border-b border-border flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <!-- Abas -->
+                <div class="flex items-center gap-2 shrink-0">
                     <Button
                         :variant="abaAtiva === 'pendentes' ? 'default' : 'outline'"
                         size="sm"
-                        class="h-9"
+                        class="h-9 px-3 text-xs whitespace-nowrap"
                         @click="abaAtiva = 'pendentes'"
                     >
-                        <Clock class="w-4 h-4 mr-1.5" />
+                        <Clock class="w-3.5 h-3.5 mr-1.5" />
                         Pendentes ({{ pendentes.length }})
                     </Button>
 
                     <Button
                         :variant="abaAtiva === 'historico' ? 'default' : 'outline'"
                         size="sm"
-                        class="h-9"
+                        class="h-9 px-3 text-xs whitespace-nowrap"
                         @click="abaAtiva = 'historico'"
                     >
-                        <CheckCircle2 class="w-4 h-4 mr-1.5" />
+                        <CheckCircle2 class="w-3.5 h-3.5 mr-1.5" />
                         Histórico ({{ historico.length }})
                     </Button>
                 </div>
-            </CardContent>
-        </Card>
 
-        <!-- Barra de Pesquisa e Filtros -->
-        <Card>
-            <CardContent class="p-4">
-                <div
-                    class="grid grid-cols-1 gap-4"
-                    :class="abaAtiva === 'historico' ? 'sm:grid-cols-3' : 'sm:grid-cols-2 max-w-2xl'"
-                >
-                    <FormGroup label="Pesquisar" id="pesquisa-validacao">
-                        <div class="relative">
-                            <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                            <Input
-                                v-model="termoPesquisa"
-                                placeholder="Aluno, código, atividade ou módulo..."
-                                class="pl-9"
-                            />
-                        </div>
-                    </FormGroup>
+                <!-- Pesquisa e Filtros -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 xl:justify-end">
+                    <div class="relative flex-1 xl:max-w-xs">
+                        <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                        <Input
+                            v-model="termoPesquisa"
+                            placeholder="Aluno, código, atividade ou módulo..."
+                            class="pl-9 h-9 text-sm"
+                        />
+                    </div>
 
-                    <FormGroup label="Filtrar por Curso" id="filtro-curso-validacao">
+                    <div class="w-full sm:w-48 shrink-0">
                         <Select
                             v-model="filtroCurso"
                             :options="opcoesFiltroCurso"
+                            class="h-9 text-sm"
                         />
-                    </FormGroup>
+                    </div>
 
-                    <FormGroup
-                        v-if="abaAtiva === 'historico'"
-                        label="Status"
-                        id="filtro-status-validacao"
-                    >
+                    <div v-if="abaAtiva === 'historico'" class="w-full sm:w-40 shrink-0">
                         <Select
                             v-model="filtroStatusHistorico"
                             :options="opcoesStatusHistorico"
+                            class="h-9 text-sm"
                         />
-                    </FormGroup>
+                    </div>
                 </div>
-            </CardContent>
-        </Card>
+            </div>
 
-        <!-- Lista Principal -->
-        <Card class="min-h-[55dvh] overflow-hidden">
-            <div v-if="carregando" class="p-10 text-center text-muted-foreground">
+            <!-- Estado de Carregamento -->
+            <div v-if="carregando" class="flex-1 flex items-center justify-center p-12 text-sm text-muted-foreground">
                 Carregando solicitações...
             </div>
 
@@ -563,12 +549,12 @@
             <template v-else-if="abaAtiva === 'pendentes'">
                 <div
                     v-if="pendentesFiltrados.length === 0"
-                    class="p-10 text-center space-y-2 text-muted-foreground"
+                    class="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-2 text-muted-foreground"
                 >
-                    <CheckCircle2 class="w-10 h-10 mx-auto text-muted-foreground/40" />
+                    <CheckCircle2 class="w-10 h-10 text-muted-foreground/40" />
                     <p class="text-sm font-medium text-foreground">
                         {{
-                            termoPesquisa || filtroCurso !== 'todos'
+                            temFiltrosAtivos
                                 ? 'Nenhuma solicitação pendente encontrada para os filtros aplicados.'
                                 : 'Nenhuma atividade aguardando validação.'
                         }}
@@ -576,9 +562,19 @@
                     <p class="text-xs text-muted-foreground">
                         Novas solicitações dos alunos aparecerão aqui automaticamente.
                     </p>
+                    <Button
+                        v-if="temFiltrosAtivos"
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        class="mt-2 h-8 text-xs"
+                        @click="limparFiltros"
+                    >
+                        Limpar filtros
+                    </Button>
                 </div>
 
-                <div v-else class="flex flex-col">
+                <div v-else class="flex flex-col flex-1">
                     <!-- Cabecalho de Colunas (Desktop) -->
                     <div class="hidden lg:flex items-center gap-4 px-5 py-3 border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground">
                         <div class="w-[26%]">Aluno</div>
@@ -595,21 +591,27 @@
                             class="px-4 py-3.5 lg:px-5 lg:py-3.5 flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-4 hover:bg-muted/40 transition-colors"
                         >
                             <!-- Coluna 1: Aluno -->
-                            <div class="lg:w-[26%] min-w-0">
-                                <p class="font-semibold text-sm text-foreground leading-snug truncate">
-                                    {{ formatarNome(item.aluno?.nome) || 'Aluno não identificado' }}
-                                </p>
-                                <div class="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
-                                    <span v-if="item.aluno?.codigo" class="font-mono">
-                                        #{{ item.aluno.codigo }}
-                                    </span>
-                                    <span class="lg:hidden">·</span>
-                                    <span
-                                        class="lg:hidden"
-                                        :title="formatarDataHora(item.solicitada_em || item.criado_em)"
-                                    >
-                                        {{ formatarTempoRelativo(item.solicitada_em || item.criado_em) }}
-                                    </span>
+                            <div class="lg:w-[26%] flex items-center gap-3 min-w-0">
+                                <Avatar
+                                    :name="item.aluno?.nome || 'Aluno'"
+                                    class="w-9 h-9 shrink-0"
+                                />
+                                <div class="min-w-0">
+                                    <p class="font-semibold text-sm text-foreground leading-snug truncate">
+                                        {{ formatarNome(item.aluno?.nome) || 'Aluno não identificado' }}
+                                    </p>
+                                    <div class="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
+                                        <span v-if="item.aluno?.codigo" class="font-mono">
+                                            #{{ item.aluno.codigo }}
+                                        </span>
+                                        <span class="lg:hidden">·</span>
+                                        <span
+                                            class="lg:hidden"
+                                            :title="formatarDataHora(item.solicitada_em || item.criado_em)"
+                                        >
+                                            {{ formatarTempoRelativo(item.solicitada_em || item.criado_em) }}
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
 
@@ -623,7 +625,7 @@
                                 </p>
                             </div>
 
-                            <!-- Coluna 3: Dificuldade (tag nativa unica) + Pontos -->
+                            <!-- Coluna 3: Dificuldade + Pontos -->
                             <div class="lg:w-40 flex flex-wrap lg:flex-col items-center lg:items-start gap-x-2.5 gap-y-1 shrink-0">
                                 <div class="flex items-center gap-2">
                                     <span
@@ -646,7 +648,7 @@
 
                             <!-- Coluna 4: Solicitado (Desktop) -->
                             <div
-                                class="hidden lg:block w-28 text-xs text-muted-foreground shrink-0"
+                                class="hidden lg:block w-28 text-xs text-muted-foreground shrink-0 tabular-nums"
                                 :title="formatarDataHora(item.solicitada_em || item.criado_em)"
                             >
                                 {{ formatarTempoRelativo(item.solicitada_em || item.criado_em) }}
@@ -657,7 +659,7 @@
                                 <Button
                                     size="sm"
                                     variant="outline"
-                                    class="h-8 px-2.5 text-xs border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
+                                    class="h-8 px-2.5 text-xs bg-background border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors"
                                     :disabled="processandoId !== null"
                                     @click="abrirModalRecusa(item)"
                                 >
@@ -667,8 +669,8 @@
 
                                 <Button
                                     size="sm"
-                                    variant="default"
-                                    class="h-8 px-3 text-xs"
+                                    variant="outline"
+                                    class="h-8 px-3 text-xs border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-colors"
                                     :disabled="processandoId !== null"
                                     @click="aprovarSolicitacao(item)"
                                 >
@@ -689,19 +691,31 @@
             <template v-else>
                 <div
                     v-if="historicoFiltrado.length === 0"
-                    class="p-10 text-center text-sm text-muted-foreground"
+                    class="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-2 text-muted-foreground"
                 >
-                    {{
-                        termoPesquisa || filtroCurso !== 'todos' || filtroStatusHistorico !== 'todos'
-                            ? 'Nenhum registro encontrado no histórico para os filtros aplicados.'
-                            : 'Nenhuma validação registrada ainda.'
-                    }}
+                    <p class="text-sm font-medium text-foreground">
+                        {{
+                            temFiltrosAtivos
+                                ? 'Nenhum registro encontrado no histórico para os filtros aplicados.'
+                                : 'Nenhuma validação registrada ainda.'
+                        }}
+                    </p>
+                    <Button
+                        v-if="temFiltrosAtivos"
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        class="mt-1 h-8 text-xs"
+                        @click="limparFiltros"
+                    >
+                        Limpar filtros
+                    </Button>
                 </div>
 
-                <div v-else class="flex flex-col">
+                <div v-else class="flex flex-col flex-1">
                     <!-- Cabecalho de Colunas (Desktop) -->
                     <div class="hidden lg:flex items-center gap-4 px-5 py-3 border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground">
-                        <div class="w-[22%]">Aluno</div>
+                        <div class="w-[24%]">Aluno</div>
                         <div class="flex-1">Atividade</div>
                         <div class="w-36">Resultado</div>
                         <div class="w-44 text-right">Validação</div>
@@ -715,13 +729,19 @@
                             class="px-4 py-3.5 lg:px-5 lg:py-3.5 flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-4 hover:bg-muted/40 transition-colors"
                         >
                             <!-- Coluna 1: Aluno -->
-                            <div class="lg:w-[22%] min-w-0">
-                                <p class="font-semibold text-sm text-foreground leading-snug truncate">
-                                    {{ formatarNome(item.aluno?.nome) || 'Aluno não identificado' }}
-                                </p>
-                                <p v-if="item.aluno?.codigo" class="text-xs font-mono text-muted-foreground mt-0.5">
-                                    #{{ item.aluno.codigo }}
-                                </p>
+                            <div class="lg:w-[24%] flex items-center gap-3 min-w-0">
+                                <Avatar
+                                    :name="item.aluno?.nome || 'Aluno'"
+                                    class="w-9 h-9 shrink-0"
+                                />
+                                <div class="min-w-0">
+                                    <p class="font-semibold text-sm text-foreground leading-snug truncate">
+                                        {{ formatarNome(item.aluno?.nome) || 'Aluno não identificado' }}
+                                    </p>
+                                    <p v-if="item.aluno?.codigo" class="text-xs font-mono text-muted-foreground mt-0.5">
+                                        #{{ item.aluno.codigo }}
+                                    </p>
+                                </div>
                             </div>
 
                             <!-- Coluna 2: Atividade, Curso/Modulo e Observacao -->
@@ -741,7 +761,7 @@
                                 </p>
                             </div>
 
-                            <!-- Coluna 3: Status (tag nativa unica) + Pontos -->
+                            <!-- Coluna 3: Status + Pontos -->
                             <div class="lg:w-36 flex flex-wrap lg:flex-col items-center lg:items-start gap-x-2.5 gap-y-1 shrink-0">
                                 <div class="flex items-center gap-2">
                                     <span
