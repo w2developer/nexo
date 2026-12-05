@@ -1,7 +1,7 @@
 <script setup>
     import { ref, computed, onMounted, onUnmounted } from 'vue';
     import { supabase } from '@/lib/supabase';
-    import { Search, ChevronRight, Menu, UserPen, UserX, UserCheck, BookOpen, Trash2, CopyPlus } from '@lucide/vue';
+    import { Search, ChevronRight, MoreVertical, UserPen, UserX, UserCheck, BookOpen, Trash2, CopyPlus } from '@lucide/vue';
     import { toast } from '@/composables/useToast';
     import { formatarNome } from '@/utils/formatters';
     import { useRouter } from 'vue-router';
@@ -17,7 +17,7 @@
     import Input from '@/components/ui/Input.vue';
     import Badge from '@/components/ui/Badge.vue';
     import Avatar from '@/components/ui/Avatar.vue';
-    
+
     import SublistaMatriculas from '../components/SublistaMatriculas.vue';
     import ModalExcluirAluno from '../components/ModalExcluirAluno.vue';
 
@@ -81,8 +81,8 @@
             if (error) throw error;
             alunos.value = data;
         } catch (err) {
-            console.error("Erro ao buscar alunos:", err);
-            toast.error("Erro", "Não foi possível carregar a lista de alunos.");
+            console.error('Erro ao buscar alunos:', err);
+            toast.error('Erro', 'Não foi possível carregar a lista de alunos.');
         } finally {
             if (!silencioso) carregando.value = false;
         }
@@ -93,8 +93,8 @@
         const termo = termoPesquisa.value.toLowerCase().trim();
         if (!termo) return alunos.value;
 
-        return alunos.value.filter(aluno => 
-            aluno.nome.toLowerCase().includes(termo) || 
+        return alunos.value.filter(aluno =>
+            aluno.nome.toLowerCase().includes(termo) ||
             aluno.codigo.toLowerCase().includes(termo)
         );
     });
@@ -102,7 +102,7 @@
     // Recupera o tipo de usuário da sessão
     onMounted(() => {
         const sessionUsuario = sessionStorage.getItem('tipo_usuario');
-        
+
         if (sessionUsuario !== null) {
             tipoUsuario.value = sessionUsuario;
         }
@@ -171,20 +171,20 @@
                 </div>
 
                 <!-- Linhas de Alunos -->
-                <div 
-                    v-for="aluno in alunosFiltrados" 
-                    :key="aluno.id" 
+                <div
+                    v-for="aluno in alunosFiltrados"
+                    :key="aluno.id"
                     class="border-b border-border last:border-0 flex flex-col transition-colors"
                     :class="{'bg-muted/40': linhaExpandida === aluno.id}"
                 >
                     <!-- Linha Principal -->
-                    <div 
+                    <div
                         class="flex items-center justify-between gap-2 p-3 md:p-4 cursor-pointer hover:bg-muted/60 transition-colors"
                         @click="toggleLinha(aluno.id)"
                     >
                         <div class="flex items-center gap-2 md:gap-3 flex-1 min-w-0">
-                            <div 
-                                class="text-muted-foreground transition-transform duration-300 ease-in-out shrink-0" 
+                            <div
+                                class="text-muted-foreground transition-transform duration-300 ease-in-out shrink-0"
                                 :class="{'rotate-90 text-indigo-600 dark:text-indigo-400': linhaExpandida === aluno.id}"
                             >
                                 <ChevronRight class="w-5 h-5" />
@@ -212,17 +212,19 @@
                             <div class="w-auto md:w-16 flex justify-end md:justify-center" @click.stop>
                                 <Dropdown>
                                     <template #trigger>
-                                        <Button 
+                                        <Button
                                             size="sm"
-                                            variant="outline" 
+                                            variant="outline"
+                                            aria-label="Mais ações"
+                                            title="Mais ações"
                                             class="bg-background border-border text-foreground hover:bg-muted px-2 rounded-md transition-colors shadow-sm"
                                         >
-                                            <Menu class="w-4 h-4" />
+                                            <MoreVertical class="w-4 h-4" />
                                         </Button>
                                     </template>
                                     <template #content>
                                         <button @click="abrirModalEdicaoAluno(aluno)" class="w-full flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer">
-                                            <UserPen size="18"/>
+                                            <UserPen size="18" />
                                             Editar Aluno
                                         </button>
                                         <button
@@ -245,14 +247,14 @@
                     </div>
 
                     <!-- Sublista Expansível -->
-                    <div 
+                    <div
                         class="grid transition-all duration-300 ease-in-out"
                         :class="linhaExpandida === aluno.id ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
                     >
                         <div class="overflow-hidden">
-                            <SublistaMatriculas 
-                                :matriculas="aluno.matricula" 
-                                @ver-detalhes="(mat) => abrirModalEdicaoMatricula(mat, aluno.id)" 
+                            <SublistaMatriculas
+                                :matriculas="aluno.matricula"
+                                @ver-detalhes="(mat) => abrirModalEdicaoMatricula(mat, aluno.id)"
                             />
                         </div>
                     </div>

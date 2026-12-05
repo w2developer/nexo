@@ -2,7 +2,7 @@
     import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
     import { supabase } from '@/lib/supabase';
     import { useRouter } from 'vue-router';
-    import { Menu, UserPen, ClipboardClock, SquareCheck, Trash2, CopyPlus } from '@lucide/vue';
+    import { MoreVertical, UserPen, ClipboardClock, SquareCheck, Trash2, CopyPlus } from '@lucide/vue';
     import Modal from '@/components/ui/Modal.vue';
 
     import { turnos, diaSemana, horas } from '@/utils/constants';
@@ -433,9 +433,11 @@
                                                     <Button
                                                         size="sm"
                                                         variant="outline"
+                                                        aria-label="Mais ações"
+                                                        title="Mais ações"
                                                         class="presenca-acao bg-background border border-border text-foreground hover:bg-muted px-2 rounded-md transition-colors shadow-sm"
                                                     >
-                                                        <Menu class="w-4 h-4" />
+                                                        <MoreVertical class="w-4 h-4" />
                                                     </Button>
                                                 </template>
                                                 <template #content>
@@ -535,28 +537,28 @@
 </template>
 
 <style>
-.list-move {
-    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
+    .list-move {
+        transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
 
-.presenca-linha:has(.presenca-acao:is(:hover, :focus-visible)) {
-    background-color: color-mix(in oklab, var(--color-primary) 10%, transparent);
-    opacity: 1;
-}
+    .presenca-linha:has(.presenca-acao:is(:hover, :focus-visible)) {
+        background-color: color-mix(in oklab, var(--color-primary) 10%, transparent);
+        opacity: 1;
+    }
 
-.dark .presenca-linha:has(.presenca-acao:is(:hover, :focus-visible)) {
-    background-color: color-mix(in oklab, var(--color-primary) 18%, transparent);
-}
+    .dark .presenca-linha:has(.presenca-acao:is(:hover, :focus-visible)) {
+        background-color: color-mix(in oklab, var(--color-primary) 18%, transparent);
+    }
 
-.presenca-linha:has(.presenca-acao:is(:hover, :focus-visible)) .presenca-celula-aluno {
-    box-shadow: inset 4px 0 0 0 var(--color-primary);
-}
+    .presenca-linha:has(.presenca-acao:is(:hover, :focus-visible)) .presenca-celula-aluno {
+        box-shadow: inset 4px 0 0 0 var(--color-primary);
+    }
 
-.presenca-linha:has(.presenca-acao:is(:hover, :focus-visible)) .presenca-nome {
-    color: var(--color-primary);
-}
+    .presenca-linha:has(.presenca-acao:is(:hover, :focus-visible)) .presenca-nome {
+        color: var(--color-primary);
+    }
 
-.presenca-linha:has(.presenca-acao:is(:hover, :focus-visible)) .presenca-avatar {
-    box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-primary) 45%, transparent);
-}
+    .presenca-linha:has(.presenca-acao:is(:hover, :focus-visible)) .presenca-avatar {
+        box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-primary) 45%, transparent);
+    }
 </style>

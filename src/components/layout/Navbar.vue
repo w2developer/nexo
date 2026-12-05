@@ -67,7 +67,7 @@
 
                 if (item.to === currentPath) {
                     parents.forEach((p) => items.push({ label: p.title }));
-                    if (item.to !== basePath) {
+                    if (item.title && item.title !== 'Início') {
                         items.push({ label: item.title });
                     }
                     foundExact = true;

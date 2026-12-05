@@ -1,12 +1,12 @@
 <script setup>
     import { ref, computed, onMounted, onUnmounted } from 'vue';
     import { supabase } from '@/lib/supabase';
-    import { 
-        Search, 
-        Menu, 
-        ChevronDown, 
-        Clock, 
-        XCircle, 
+    import {
+        Search,
+        MoreVertical,
+        ChevronDown,
+        Clock,
+        XCircle,
         PauseCircle,
         MinusCircle,
         FileCheck,
@@ -25,7 +25,7 @@
     import Input from '@/components/ui/Input.vue';
     import Badge from '@/components/ui/Badge.vue';
     import Avatar from '@/components/ui/Avatar.vue';
-    import concluidosPdf from '@/assets/pdf/concluidos.pdf'
+    import concluidosPdf from '@/assets/pdf/concluidos.pdf';
 
     // Estados
     const alunos = ref([]);
@@ -39,28 +39,28 @@
         const formatado = str.replace('_', ' ');
 
         const configs = {
-            'nao_solicitado': { 
-                variant: 'ghost', 
-                texto: formatado, 
-                bg: 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200/70' 
+            nao_solicitado: {
+                variant: 'ghost',
+                texto: formatado,
+                bg: 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200/70'
             },
-            'pendente': { 
-                variant: 'ghost', 
-                texto: formatado, 
-                bg: 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100/70' 
+            pendente: {
+                variant: 'ghost',
+                texto: formatado,
+                bg: 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100/70'
             },
-            'emitido': { 
-                variant: 'ghost', 
-                texto: formatado, 
-                bg: 'bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100/70' 
+            emitido: {
+                variant: 'ghost',
+                texto: formatado,
+                bg: 'bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100/70'
             },
-            'entregue': { 
-                variant: 'ghost', 
-                texto: formatado, 
+            entregue: {
+                variant: 'ghost',
+                texto: formatado,
                 bg: 'bg-emerald-200/80 text-emerald-900 border border-emerald-400 hover:bg-emerald-200'
             }
         };
-        return configs[str] || configs['nao_solicitado'];
+        return configs[str] || configs.nao_solicitado;
     };
 
     // Altera situação da matrícula (remove dos concluídos)
@@ -72,11 +72,11 @@
                 .eq('id', matriculaId);
 
             if (error) throw error;
-            toast.success("Sucesso", `Ação realizada. Matrícula: ${capitalizar(novaSituacao)}!`);
+            toast.success('Sucesso', `Ação realizada. Matrícula: ${capitalizar(novaSituacao)}!`);
             buscarAlunos(true);
         } catch (err) {
-            console.error("Erro ao atualizar situação:", err);
-            toast.error("Erro", "Não foi possível alterar a situação.");
+            console.error('Erro ao atualizar situação:', err);
+            toast.error('Erro', 'Não foi possível alterar a situação.');
         }
     };
 
@@ -89,11 +89,11 @@
                 .eq('id', matriculaId);
 
             if (error) throw error;
-            toast.success("Sucesso", "Status do certificado atualizado!");
+            toast.success('Sucesso', 'Status do certificado atualizado!');
             buscarAlunos(true);
         } catch (err) {
-            console.error("Erro ao atualizar certificado:", err);
-            toast.error("Erro", "Não foi possível atualizar o certificado.");
+            console.error('Erro ao atualizar certificado:', err);
+            toast.error('Erro', 'Não foi possível atualizar o certificado.');
         }
     };
 
@@ -117,8 +117,8 @@
             if (error) throw error;
             alunos.value = data;
         } catch (err) {
-            console.error("Erro ao buscar alunos concluídos:", err);
-            toast.error("Erro", "Não foi possível carregar a lista.");
+            console.error('Erro ao buscar alunos concluídos:', err);
+            toast.error('Erro', 'Não foi possível carregar a lista.');
         } finally {
             if (!silencioso) carregando.value = false;
         }
@@ -129,8 +129,8 @@
         const termo = termoPesquisa.value.toLowerCase().trim();
         if (!termo) return alunos.value;
 
-        return alunos.value.filter(aluno => 
-            aluno.nome.toLowerCase().includes(termo) || 
+        return alunos.value.filter(aluno =>
+            aluno.nome.toLowerCase().includes(termo) ||
             aluno.codigo.toLowerCase().includes(termo)
         );
     });
@@ -171,12 +171,12 @@
         </Card>
         <Card class="p-2 pl-4">
             <a
-            :href="concluidosPdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="group inline-flex items-center gap-1 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+                :href="concluidosPdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group inline-flex items-center gap-1 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
             >
-            Ver tabela de concluídos do sistema antigo (rps-tsi)
+                Ver tabela de concluídos do sistema antigo (rps-tsi)
             </a>
         </Card>
         <!-- Lista -->
@@ -193,20 +193,19 @@
                 <!-- Cabeçalho Desktop -->
                 <div class="hidden md:flex items-center gap-4 p-4 border-b border-border bg-muted/50 text-sm font-semibold text-muted-foreground">
                     <div class="flex-1">Identificação do Aluno</div>
-                    <!-- <div class="w-48">Curso</div> -->
                     <div class="w-32 text-center">Conclusão</div>
                     <div class="w-40 text-center">Certificado</div>
                     <div class="w-16 text-center">Ações</div>
                 </div>
 
                 <!-- Linhas -->
-                <div 
-                    v-for="aluno in alunosFiltrados" 
-                    :key="aluno.id" 
+                <div
+                    v-for="aluno in alunosFiltrados"
+                    :key="aluno.id"
                     class="border-b border-border last:border-0 flex flex-col"
                 >
-                    <div 
-                        v-for="mat in aluno.matricula" 
+                    <div
+                        v-for="mat in aluno.matricula"
                         :key="mat.id"
                         class="flex items-center justify-between gap-2 p-3 md:p-4 hover:bg-muted/50 transition-colors"
                     >
@@ -231,22 +230,15 @@
 
                         <!-- Dados e Ações (Direita) -->
                         <div class="flex items-center gap-2 md:gap-4 shrink-0">
-                            <!-- <div class="hidden md:block w-48 text-sm font-medium text-foreground truncate">
-                                {{ mat.curso?.nome || 'Curso Desconhecido' }}
-                            </div> -->
-
                             <div class="hidden md:block w-32 text-center text-sm text-muted-foreground">
                                 {{ formatarDataBR(mat.data_conclusao) }}
                             </div>
 
-                            <!-- Dropdown de Certificado (Visível em Desktop e Mobile) -->
+                            <!-- Dropdown de Certificado -->
                             <div class="hidden md:flex w-40 justify-center">
                                 <Dropdown align="center" class="static">
                                     <template #trigger>
                                         <div :class="getConfigCertificado(mat.situacao_certificado).bg" class="cursor-pointer hover:opacity-80 transition-opacity flex items-center justify-center gap-1 border border-border px-2 py-1 rounded-md shadow-sm">
-                                            <!-- <Badge variant="ghost" class="text-[9px] md:text-[10px] px-1.5 md:px-2 py-0 uppercase whitespace-nowrap">
-                                                {{ getConfigCertificado(mat.situacao_certificado).texto }}
-                                            </Badge> -->
                                             <span class="text-[9px] md:text-[10px] px-1.5 md:px-2 py-0 uppercase whitespace-nowrap">
                                                 {{ getConfigCertificado(mat.situacao_certificado).texto }}
                                             </span>
@@ -257,28 +249,34 @@
                                         <div class="px-3 py-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider bg-muted/50 border-b border-border">
                                             Status do Certificado
                                         </div>
-                                            <button @click="atualizarCertificado(mat.id, 'nao_solicitado')" class="w-full flex items-center gap-2 text-left px-4 py-2 hover:bg-slate-100 text-slate-600 dark:text-slate-400 dark:hover:bg-slate-800/50 transition-colors text-xs font-medium cursor-pointer">
-                                                <MinusCircle size="14"/> Não Solicitado
-                                            </button>
-                                            <button @click="atualizarCertificado(mat.id, 'pendente')" class="w-full flex items-center gap-2 text-left px-4 py-2 hover:bg-amber-50 text-amber-700 dark:text-amber-400 dark:hover:bg-amber-500/10 transition-colors text-xs font-medium cursor-pointer">
-                                                <Clock size="14"/> Pendente
-                                            </button>
-                                            <button @click="atualizarCertificado(mat.id, 'emitido')" class="w-full flex items-center gap-2 text-left px-4 py-2 hover:bg-sky-50 text-sky-700 dark:text-sky-400 dark:hover:bg-sky-500/10 transition-colors text-xs font-medium cursor-pointer">
-                                                <FileCheck size="14"/> Emitido
-                                            </button>
-                                            <button @click="atualizarCertificado(mat.id, 'entregue')" class="w-full flex items-center gap-2 text-left px-4 py-2 hover:bg-emerald-50 text-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-500/10 transition-colors text-xs font-medium border-t border-border cursor-pointer">
-                                                <CheckCircle size="14"/> Entregue
-                                            </button>
+                                        <button @click="atualizarCertificado(mat.id, 'nao_solicitado')" class="w-full flex items-center gap-2 text-left px-4 py-2 hover:bg-slate-100 text-slate-600 dark:text-slate-400 dark:hover:bg-slate-800/50 transition-colors text-xs font-medium cursor-pointer">
+                                            <MinusCircle size="14" /> Não Solicitado
+                                        </button>
+                                        <button @click="atualizarCertificado(mat.id, 'pendente')" class="w-full flex items-center gap-2 text-left px-4 py-2 hover:bg-amber-50 text-amber-700 dark:text-amber-400 dark:hover:bg-amber-500/10 transition-colors text-xs font-medium cursor-pointer">
+                                            <Clock size="14" /> Pendente
+                                        </button>
+                                        <button @click="atualizarCertificado(mat.id, 'emitido')" class="w-full flex items-center gap-2 text-left px-4 py-2 hover:bg-sky-50 text-sky-700 dark:text-sky-400 dark:hover:bg-sky-500/10 transition-colors text-xs font-medium cursor-pointer">
+                                            <FileCheck size="14" /> Emitido
+                                        </button>
+                                        <button @click="atualizarCertificado(mat.id, 'entregue')" class="w-full flex items-center gap-2 text-left px-4 py-2 hover:bg-emerald-50 text-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-500/10 transition-colors text-xs font-medium border-t border-border cursor-pointer">
+                                            <CheckCircle size="14" /> Entregue
+                                        </button>
                                     </template>
                                 </Dropdown>
                             </div>
 
-                            <!-- Menu de Ações (Visível em Desktop e Mobile) -->
+                            <!-- Menu de Ações -->
                             <div class="w-auto md:w-16 flex justify-center">
                                 <Dropdown align="right">
                                     <template #trigger>
-                                        <Button size="sm" variant="outline" class="bg-background border border-border text-foreground hover:bg-muted px-2 rounded-md transition-colors shadow-sm">
-                                            <Menu class="w-4 h-4" />
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            aria-label="Mais ações"
+                                            title="Mais ações"
+                                            class="bg-background border border-border text-foreground hover:bg-muted px-2 rounded-md transition-colors shadow-sm"
+                                        >
+                                            <MoreVertical class="w-4 h-4" />
                                         </Button>
                                     </template>
                                     <template #content>
