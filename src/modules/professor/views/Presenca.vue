@@ -395,20 +395,26 @@
                                         </div>
                                     </TableCell>
 
-                                    <TableCell
-                                        class="text-center hidden min-[550px]:table-cell font-medium transition-colors"
-                                        :class="isDataVencida(item.data_fim) ? 'text-red-500 dark:text-red-400' : 'text-muted-foreground'"
-                                    >
+                                    <TableCell class="text-center hidden min-[550px]:table-cell font-medium text-muted-foreground transition-colors">
                                         <Tooltip :content="calcularTempoRestante(item.data_fim)" position="top">
-                                            <span class="cursor-help underline decoration-dashed underline-offset-4 decoration-border">
+                                            <span
+                                                v-if="isDataVencida(item.data_fim)"
+                                                class="inline-flex items-center rounded-full border border-rose-500/25 bg-rose-500/10 px-2.5 py-0.5 text-xs font-semibold text-rose-600 dark:text-rose-400 cursor-help tabular-nums"
+                                            >
+                                                {{ textoPrevisaoTermino(item.data_fim) }}
+                                            </span>
+                                            <span
+                                                v-else
+                                                class="cursor-help underline decoration-dashed underline-offset-4 decoration-border tabular-nums"
+                                            >
                                                 {{ textoPrevisaoTermino(item.data_fim) }}
                                             </span>
                                         </Tooltip>
                                     </TableCell>
 
                                     <TableCell
-                                        class="text-center hidden min-[550px]:table-cell font-medium transition-colors"
-                                        :class="isDuasSemanasAtras(getUltimaPresenca(item.registro_presenca)) ? 'text-red-500 dark:text-red-400' : 'text-muted-foreground'"
+                                        class="text-center hidden min-[550px]:table-cell font-medium transition-colors tabular-nums"
+                                        :class="isDuasSemanasAtras(getUltimaPresenca(item.registro_presenca)) ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground'"
                                     >
                                         <span v-if="item.ead !== true">
                                             {{ formatarDataBR(getUltimaPresenca(item.registro_presenca)) }}

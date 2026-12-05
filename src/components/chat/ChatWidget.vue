@@ -52,21 +52,21 @@
         ></div>
     </Transition>
 
-    <div class="fixed bottom-6 left-6 z-[9999] flex flex-col items-start font-sans pointer-events-none">
+    <div class="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-[9999] flex flex-col items-start font-sans pointer-events-none">
         <div
             v-if="widgetAberto"
-            class="mb-4 bg-slate-50 dark:bg-background rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_12px_40px_rgb(0,0,0,0.55)] border border-slate-200 dark:border-border flex overflow-hidden transition-all duration-300 origin-bottom-left pointer-events-auto"
+            class="mb-3 bg-card rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_12px_40px_rgb(0,0,0,0.55)] border border-border flex overflow-hidden transition-all duration-300 origin-bottom-left pointer-events-auto"
             :class="[
                 chatExpandido
-                    ? 'w-[calc(100vw-48px)] md:max-w-[1024px] h-[calc(100vh-120px)] max-h-[750px] flex-row'
-                    : 'w-[360px] h-[550px] flex-col'
+                    ? 'w-[calc(100vw-2rem)] sm:w-[calc(100vw-48px)] md:max-w-[1024px] h-[calc(100dvh-6.5rem)] max-h-[750px] flex-row'
+                    : 'w-[min(360px,calc(100vw-2rem))] h-[min(550px,calc(100dvh-6.5rem))] flex-col'
             ]"
         >
-            <!-- MODO EXPANDIDO -->
+            <!-- Modo Expandido -->
             <template v-if="chatExpandido">
                 <!-- Coluna Esquerda: Lista de Contatos -->
                 <div
-                    class="border-r border-slate-200 dark:border-border shrink-0 h-full w-full md:w-[320px] lg:w-[340px] bg-white dark:bg-muted transition-all"
+                    class="border-r border-border shrink-0 h-full w-full md:w-[320px] lg:w-[340px] bg-card dark:bg-muted/40 transition-all"
                     :class="colegaAtivo ? 'hidden md:block' : 'block'"
                 >
                     <ChatListaContatos />
@@ -74,7 +74,7 @@
 
                 <!-- Coluna Direita: Conversa ou Vazio -->
                 <div
-                    class="flex-1 flex flex-col min-w-0 h-full bg-[#f8fafc] dark:bg-background"
+                    class="flex-1 flex flex-col min-w-0 h-full bg-muted/30 dark:bg-background"
                     :class="colegaAtivo ? 'flex' : 'hidden md:flex'"
                 >
                     <ChatEstadoVazio v-if="!colegaAtivo" />
@@ -87,7 +87,7 @@
                 </div>
             </template>
 
-            <!-- MODO MINIATURA -->
+            <!-- Modo Miniatura -->
             <template v-else>
                 <ChatListaContatos v-if="!colegaAtivo" />
                 <template v-else>
@@ -99,23 +99,27 @@
         </div>
 
         <button
+            type="button"
             @click="toggleWidget"
-            class="relative w-14 h-14 bg-violet-600 text-white rounded-full shadow-lg hover:shadow-xl hover:-translate-y-1 active:translate-y-0 transition-all flex items-center justify-center cursor-pointer pointer-events-auto"
+            :aria-label="widgetAberto ? 'Fechar chat interno' : 'Abrir chat interno'"
+            :title="widgetAberto ? 'Fechar chat' : 'Chat interno'"
+            class="relative w-12 h-12 bg-primary text-primary-foreground rounded-full shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 ring-1 ring-primary/20 transition-all flex items-center justify-center cursor-pointer pointer-events-auto"
         >
+            <!-- Balao de aviso de nova mensagem -->
             <div
                 v-if="temMensagemNaoLida && !widgetAberto"
-                class="absolute -top-10 left-0 bg-slate-800 dark:bg-muted dark:border dark:border-border text-white dark:text-foreground text-[11px] font-semibold px-3 py-1.5 rounded-lg shadow-md whitespace-nowrap flex items-center gap-2 pointer-events-none"
+                class="absolute -top-11 left-0 bg-foreground text-background dark:bg-card dark:text-foreground dark:border dark:border-border text-[11px] font-semibold px-3 py-1.5 rounded-lg shadow-md whitespace-nowrap flex items-center gap-2 pointer-events-none"
             >
                 <span class="relative flex h-2 w-2">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                    <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
                 </span>
-                Nova Mensagem
-                <span class="absolute -bottom-1 left-5 w-2 h-2 bg-slate-800 dark:bg-muted rotate-45"></span>
+                Nova mensagem
+                <span class="absolute -bottom-1 left-4 w-2 h-2 bg-foreground dark:bg-card dark:border-r dark:border-b dark:border-border rotate-45"></span>
             </div>
 
-            <X class="w-6 h-6" v-if="widgetAberto" />
-            <MessageCircle class="w-6 h-6" v-else />
+            <X v-if="widgetAberto" class="w-5 h-5" />
+            <MessageCircle v-else class="w-5 h-5" />
         </button>
     </div>
 </template>

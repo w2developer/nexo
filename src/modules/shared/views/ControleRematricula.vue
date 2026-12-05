@@ -2,8 +2,14 @@
     import { ref, computed, onMounted, onUnmounted } from 'vue';
     import { useRouter } from 'vue-router';
     import {
-        Search, Clock, Handshake, CheckCircle2, XCircle,
-        MessageSquarePlus, BookOpen, MessageSquare
+        Search,
+        Clock,
+        Handshake,
+        CheckCircle2,
+        XCircle,
+        MessageSquarePlus,
+        BookOpen,
+        MessageSquare
     } from '@lucide/vue';
     import { supabase } from '@/lib/supabase';
     import { toast } from '@/composables/useToast';
@@ -73,14 +79,16 @@
         return filasBrutas.value.map(row => {
             let motivoQualificacao = '100% Concluído';
             let resumoCurso = `Último concluído: ${row.curso_gatilho_nome}`;
+            let vencido = false;
 
             if (row.origem === 'reta_final') {
                 const dias = row.dias_restantes;
+                vencido = dias < 0;
                 motivoQualificacao = dias < 0
                     ? `Vencido há ${Math.abs(dias)}d`
                     : dias === 0
                         ? 'Termina hoje'
-                        : `Faltam ${dias} dias`;
+                        : `Faltam ${dias} ${dias === 1 ? 'dia' : 'dias'}`;
                 resumoCurso = `Terminando: ${row.curso_gatilho_nome}`;
             }
 
@@ -93,6 +101,7 @@
                 matriculaGatilhoId: row.matricula_gatilho_id,
                 cursoGatilhoNome: row.curso_gatilho_nome,
                 origem: row.origem,
+                vencido,
                 motivoQualificacao,
                 resumoCurso,
                 status: row.status,
@@ -134,7 +143,14 @@
         });
     });
 
-    // Retorna a variante padronizada em vez de classes CSS soltas
+    // Variante padronizada de critério (vencidos em rosa/vermelho)
+    const badgeCriterioVariant = (item) => {
+        if (item.vencido) return 'destructive';
+        if (item.origem === 'reta_final') return 'warning';
+        return 'default';
+    };
+
+    // Variante padronizada do status comercial
     const badgeStatus = (status) => {
         const configs = {
             pendente: {
@@ -165,8 +181,8 @@
     const irParaNovaMatricula = (alunoId) => {
         router.push(`/${tipoUsuario.value}/nova-matricula/${alunoId}`);
     };
-    
-    // Função unificada para atualizar os dados silenciosamente quando o Maestro emitir o evento
+
+    // Atualização silenciosa via eventos do Maestro
     const atualizarSilencioso = () => carregarDados(true);
 
     onMounted(() => {
@@ -175,14 +191,12 @@
 
         carregarDados();
 
-        // 🎧 ESCUTANDO O MAESTRO
         document.addEventListener('db-update-rematricula', atualizarSilencioso);
         document.addEventListener('db-update-matricula', atualizarSilencioso);
         document.addEventListener('db-update-aluno', atualizarSilencioso);
     });
 
     onUnmounted(() => {
-        // 🔇 PARANDO DE ESCUTAR AO SAIR DA TELA
         document.removeEventListener('db-update-rematricula', atualizarSilencioso);
         document.removeEventListener('db-update-matricula', atualizarSilencioso);
         document.removeEventListener('db-update-aluno', atualizarSilencioso);
@@ -203,7 +217,7 @@
                         <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Pendentes
                         </p>
-                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-0.5">
+                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-0.5 tabular-nums">
                             {{ contadores.pendente }}
                         </p>
                         <span class="hidden sm:inline text-xs text-amber-600 dark:text-amber-400 font-medium">
@@ -226,7 +240,7 @@
                         <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Em Negociação
                         </p>
-                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-0.5">
+                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-0.5 tabular-nums">
                             {{ contadores.em_negociacao }}
                         </p>
                         <span class="hidden sm:inline text-xs text-violet-600 dark:text-violet-400 font-medium">
@@ -249,7 +263,7 @@
                         <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Rematriculados
                         </p>
-                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-0.5">
+                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-0.5 tabular-nums">
                             {{ contadores.rematriculado }}
                         </p>
                         <span class="hidden sm:inline text-xs text-emerald-600 dark:text-emerald-400 font-medium">
@@ -272,7 +286,7 @@
                         <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Não Rematriculados
                         </p>
-                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-0.5">
+                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-0.5 tabular-nums">
                             {{ contadores.nao_rematriculado }}
                         </p>
                         <span class="hidden sm:inline text-xs text-rose-600 dark:text-rose-400 font-medium">
@@ -359,7 +373,7 @@
             </div>
 
             <CardContent v-else class="p-0 flex-1">
-                <!-- VISUALIZAÇÃO MOBILE -->
+                <!-- Visualização Mobile -->
                 <div class="md:hidden divide-y divide-border">
                     <div
                         v-for="item in itensFiltrados"
@@ -383,10 +397,9 @@
 
                         <div class="flex flex-wrap items-center justify-between gap-2 pl-11">
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <!-- Utilizando variant dinâmico -->
                                 <Badge
-                                    :variant="item.origem === 'reta_final' ? 'warning' : 'default'"
-                                    class="text-[10px] px-2 py-0"
+                                    :variant="badgeCriterioVariant(item)"
+                                    class="text-[10px] px-2 py-0 tabular-nums"
                                 >
                                     {{ item.motivoQualificacao }}
                                 </Badge>
@@ -401,7 +414,7 @@
 
                             <span
                                 v-if="item.atualizado_em"
-                                class="text-[11px] text-muted-foreground flex items-center gap-1"
+                                class="text-[11px] text-muted-foreground flex items-center gap-1 tabular-nums"
                             >
                                 <MessageSquare class="w-3 h-3" />
                                 {{ formatarDataBR(item.atualizado_em) }} ({{ item.historico.length }}x)
@@ -410,7 +423,7 @@
                     </div>
                 </div>
 
-                <!-- VISUALIZAÇÃO DESKTOP -->
+                <!-- Visualização Desktop -->
                 <div class="hidden md:block">
                     <Table>
                         <TableHeader class="bg-muted/50">
@@ -442,10 +455,9 @@
 
                                 <!-- Critério -->
                                 <TableCell class="text-center">
-                                    <!-- Utilizando variant dinâmico -->
                                     <Badge
-                                        :variant="item.origem === 'reta_final' ? 'warning' : 'default'"
-                                        class="text-[11px]"
+                                        :variant="badgeCriterioVariant(item)"
+                                        class="text-[11px] tabular-nums"
                                     >
                                         {{ item.motivoQualificacao }}
                                     </Badge>
@@ -453,7 +465,6 @@
 
                                 <!-- Status Comercial -->
                                 <TableCell class="text-center">
-                                    <!-- Utilizando variant dinâmico -->
                                     <Badge
                                         :variant="badgeStatus(item.status).variant"
                                         class="text-[11px]"
@@ -468,7 +479,7 @@
                                         v-if="item.atualizado_em"
                                         type="button"
                                         @click="abrirModalAtendimento(item)"
-                                        class="inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-primary cursor-pointer transition-colors"
+                                        class="inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-primary cursor-pointer transition-colors tabular-nums"
                                         title="Ver histórico de observações"
                                     >
                                         <MessageSquare class="w-3.5 h-3.5" />

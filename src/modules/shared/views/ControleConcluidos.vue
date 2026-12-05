@@ -4,13 +4,9 @@
     import {
         Search,
         MoreVertical,
-        ChevronDown,
         Clock,
         XCircle,
-        PauseCircle,
-        MinusCircle,
-        FileCheck,
-        CheckCircle
+        PauseCircle
     } from '@lucide/vue';
     import { toast } from '@/composables/useToast';
     import { formatarDataBR } from '@/utils/dateHelpers';
@@ -23,8 +19,8 @@
     import Dropdown from '@/components/ui/Dropdown.vue';
     import FormGroup from '@/components/ui/FormGroup.vue';
     import Input from '@/components/ui/Input.vue';
-    import Badge from '@/components/ui/Badge.vue';
     import Avatar from '@/components/ui/Avatar.vue';
+    import SeletorStatusCertificado from '@/modules/shared/components/SeletorStatusCertificado.vue';
     import concluidosPdf from '@/assets/pdf/concluidos.pdf';
 
     // Estados
@@ -32,36 +28,6 @@
     const carregando = ref(true);
     const termoPesquisa = ref('');
     let realtimeChannel;
-
-    // Configuração visual do status do certificado
-    const getConfigCertificado = (situacao) => {
-        const str = situacao?.toLowerCase() || 'nao_solicitado';
-        const formatado = str.replace('_', ' ');
-
-        const configs = {
-            nao_solicitado: {
-                variant: 'ghost',
-                texto: formatado,
-                bg: 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200/70'
-            },
-            pendente: {
-                variant: 'ghost',
-                texto: formatado,
-                bg: 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100/70'
-            },
-            emitido: {
-                variant: 'ghost',
-                texto: formatado,
-                bg: 'bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100/70'
-            },
-            entregue: {
-                variant: 'ghost',
-                texto: formatado,
-                bg: 'bg-emerald-200/80 text-emerald-900 border border-emerald-400 hover:bg-emerald-200'
-            }
-        };
-        return configs[str] || configs.nao_solicitado;
-    };
 
     // Altera situação da matrícula (remove dos concluídos)
     const atualizarSituacao = async (matriculaId, novaSituacao) => {
@@ -217,7 +183,6 @@
                                 <span class="font-bold text-foreground leading-tight truncate">
                                     {{ formatarNome(aluno.nome) }}
                                 </span>
-                                <!-- Resumo de Curso e Data no Mobile -->
                                 <span class="hidden md:block text-xs text-muted-foreground truncate mt-0.5">
                                     {{ mat.curso?.nome || 'Curso Desconhecido' }}
                                 </span>
@@ -230,44 +195,21 @@
 
                         <!-- Dados e Ações (Direita) -->
                         <div class="flex items-center gap-2 md:gap-4 shrink-0">
-                            <div class="hidden md:block w-32 text-center text-sm text-muted-foreground">
+                            <div class="hidden md:block w-32 text-center text-sm text-muted-foreground tabular-nums">
                                 {{ formatarDataBR(mat.data_conclusao) }}
                             </div>
 
-                            <!-- Dropdown de Certificado -->
+                            <!-- Seletor Padronizado de Certificado -->
                             <div class="hidden md:flex w-40 justify-center">
-                                <Dropdown align="center" class="static">
-                                    <template #trigger>
-                                        <div :class="getConfigCertificado(mat.situacao_certificado).bg" class="cursor-pointer hover:opacity-80 transition-opacity flex items-center justify-center gap-1 border border-border px-2 py-1 rounded-md shadow-sm">
-                                            <span class="text-[9px] md:text-[10px] px-1.5 md:px-2 py-0 uppercase whitespace-nowrap">
-                                                {{ getConfigCertificado(mat.situacao_certificado).texto }}
-                                            </span>
-                                            <ChevronDown class="w-3 h-3 text-muted-foreground" />
-                                        </div>
-                                    </template>
-                                    <template #content>
-                                        <div class="px-3 py-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider bg-muted/50 border-b border-border">
-                                            Status do Certificado
-                                        </div>
-                                        <button @click="atualizarCertificado(mat.id, 'nao_solicitado')" class="w-full flex items-center gap-2 text-left px-4 py-2 hover:bg-slate-100 text-slate-600 dark:text-slate-400 dark:hover:bg-slate-800/50 transition-colors text-xs font-medium cursor-pointer">
-                                            <MinusCircle size="14" /> Não Solicitado
-                                        </button>
-                                        <button @click="atualizarCertificado(mat.id, 'pendente')" class="w-full flex items-center gap-2 text-left px-4 py-2 hover:bg-amber-50 text-amber-700 dark:text-amber-400 dark:hover:bg-amber-500/10 transition-colors text-xs font-medium cursor-pointer">
-                                            <Clock size="14" /> Pendente
-                                        </button>
-                                        <button @click="atualizarCertificado(mat.id, 'emitido')" class="w-full flex items-center gap-2 text-left px-4 py-2 hover:bg-sky-50 text-sky-700 dark:text-sky-400 dark:hover:bg-sky-500/10 transition-colors text-xs font-medium cursor-pointer">
-                                            <FileCheck size="14" /> Emitido
-                                        </button>
-                                        <button @click="atualizarCertificado(mat.id, 'entregue')" class="w-full flex items-center gap-2 text-left px-4 py-2 hover:bg-emerald-50 text-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-500/10 transition-colors text-xs font-medium border-t border-border cursor-pointer">
-                                            <CheckCircle size="14" /> Entregue
-                                        </button>
-                                    </template>
-                                </Dropdown>
+                                <SeletorStatusCertificado
+                                    :status="mat.situacao_certificado"
+                                    @alterar="(novoStatus) => atualizarCertificado(mat.id, novoStatus)"
+                                />
                             </div>
 
                             <!-- Menu de Ações -->
                             <div class="w-auto md:w-16 flex justify-center">
-                                <Dropdown align="right">
+                                <Dropdown>
                                     <template #trigger>
                                         <Button
                                             size="sm"

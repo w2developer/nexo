@@ -1,12 +1,12 @@
 import { diaSemana, horas } from './constants';
 
 export const getDiaAtual = () => {
-    const diaIndex = new Date().getDay(); 
+    const diaIndex = new Date().getDay();
     const mapDias = ['domingo', 'segunda-feira', 'terca-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sabado'];
     const nomeDiaAtual = mapDias[diaIndex];
-    
+
     const diaExiste = diaSemana.find(d => d.value === nomeDiaAtual);
-    return diaExiste ? nomeDiaAtual : null; 
+    return diaExiste ? nomeDiaAtual : null;
 };
 
 export const getHoraETurnoAtual = () => {
@@ -59,16 +59,30 @@ export const isDataVencida = (dateStr) => {
     return dataFim < hoje;
 };
 
-// Formata exibição da previsão de término
+// Formata exibição limpa da previsão de término
 export const textoPrevisaoTermino = (dateStr) => {
-    if (!dateStr) return 'NÃO DEFINIDO';
-    const dataFormatada = formatarDataBR(dateStr);
-    return isDataVencida(dateStr) ? `- ${dataFormatada}` : dataFormatada;
+    if (!dateStr) return 'Não definido';
+    return formatarDataBR(dateStr);
 };
 
-// Calcula meses, semanas e dias restantes até a data final
+// Calcula a quantidade de dias em atraso após a data final
+export const calcularDiasVencidos = (dateStr) => {
+    if (!dateStr || !isDataVencida(dateStr)) return 0;
+    const fim = parseData(dateStr);
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    return Math.floor((hoje - fim) / (1000 * 60 * 60 * 24));
+};
+
+// Calcula meses, semanas e dias restantes ou tempo de atraso
 export const calcularTempoRestante = (dateStr) => {
-    if (!dateStr || isDataVencida(dateStr)) return '0m, 0sem e 0d';
+    if (!dateStr) return 'Sem previsão definida';
+
+    if (isDataVencida(dateStr)) {
+        const diasVencidos = calcularDiasVencidos(dateStr);
+        if (diasVencidos <= 0) return 'Vencido';
+        return `Vencido há ${diasVencidos} ${diasVencidos === 1 ? 'dia' : 'dias'}`;
+    }
 
     const fim = parseData(dateStr);
     const hoje = new Date();

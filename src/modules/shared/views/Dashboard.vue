@@ -10,9 +10,6 @@
         Search,
         PhoneCall,
         CheckCircle2,
-        Edit,
-        ChevronDown,
-        Calendar,
         MessageSquare
     } from '@lucide/vue';
     import { toast } from '@/composables/useToast';
@@ -24,20 +21,15 @@
     import CardHeader from '@/components/ui/CardHeader.vue';
     import CardContent from '@/components/ui/CardContent.vue';
     import Button from '@/components/ui/Button.vue';
-    import Badge from '@/components/ui/Badge.vue';
     import Avatar from '@/components/ui/Avatar.vue';
     import Input from '@/components/ui/Input.vue';
     import FormGroup from '@/components/ui/FormGroup.vue';
-    import Dropdown from '@/components/ui/Dropdown.vue';
     import Modal from '@/components/ui/Modal.vue';
-    import Table from '@/components/ui/Table.vue';
-    import TableHeader from '@/components/ui/TableHeader.vue';
-    import TableHead from '@/components/ui/TableHead.vue';
-    import TableBody from '@/components/ui/TableBody.vue';
-    import TableRow from '@/components/ui/TableRow.vue';
-    import TableCell from '@/components/ui/TableCell.vue';
-    import Tooltip from '@/components/ui/Tooltip.vue';
     import ModalConcluirAluno from '@/modules/professor/components/ModalConcluirAluno.vue';
+
+    import DashboardAbaFaltantes from '@/modules/shared/components/dashboard/DashboardAbaFaltantes.vue';
+    import DashboardAbaPrazos from '@/modules/shared/components/dashboard/DashboardAbaPrazos.vue';
+    import DashboardAbaCertificados from '@/modules/shared/components/dashboard/DashboardAbaCertificados.vue';
 
     const ABAS_VALIDAS = new Set(['faltantes', 'prazos', 'certificados']);
 
@@ -52,12 +44,11 @@
         return (sessionStorage.getItem('tipo_usuario') || '').toLowerCase() === 'secretaria';
     });
 
-    // Nome do usuario logado
     const nomeUsuarioLogado = computed(() => {
         return sessionStorage.getItem('nome_usuario') || 'Colaborador';
     });
 
-    // Store global de pendencias
+    // Store global de pendências
     const {
         carregando,
         listaFaltantes,
@@ -126,7 +117,7 @@
         modalContatoAberto.value = true;
     };
 
-    // Salva novo contato com nome do responsavel
+    // Salva novo contato com nome do responsável
     const confirmarRegistroContato = async () => {
         if (!itemContatoSelecionado.value) return;
 
@@ -155,7 +146,7 @@
         }
     };
 
-    const atualizarCertificado = async (matriculaId, novoStatus) => {
+    const atualizarCertificado = async ({ matriculaId, novoStatus }) => {
         try {
             const { error } = await supabase
                 .from('matricula')
@@ -184,13 +175,12 @@
         router.push(`${basePath.value}/editar-aluno/${item.aluno_id}?matricula=${item.id}`);
     };
 
-    // Atualizacao silenciosa via Maestro
+    // Atualização silenciosa via Maestro
     const atualizarSilencioso = () => carregarDadosGlobais(true);
 
     onMounted(() => {
         carregarDadosGlobais();
 
-        // Listeners do Maestro
         document.addEventListener('db-update-matricula', atualizarSilencioso);
         document.addEventListener('db-update-presenca', atualizarSilencioso);
         document.addEventListener('db-update-contato', atualizarSilencioso);
@@ -198,7 +188,6 @@
     });
 
     onUnmounted(() => {
-        // Limpeza dos listeners
         document.removeEventListener('db-update-matricula', atualizarSilencioso);
         document.removeEventListener('db-update-presenca', atualizarSilencioso);
         document.removeEventListener('db-update-contato', atualizarSilencioso);
@@ -221,7 +210,7 @@
                         <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                             Faltantes (+14 dias)
                         </p>
-                        <p class="text-2xl font-bold text-foreground mt-1">
+                        <p class="text-2xl font-bold text-foreground mt-1 tabular-nums">
                             {{ listaFaltantes.length }}
                         </p>
                         <span class="text-xs text-rose-600 dark:text-rose-400 font-medium">
@@ -245,7 +234,7 @@
                         <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                             Reta Final (≤ 30 dias)
                         </p>
-                        <p class="text-2xl font-bold text-foreground mt-1">
+                        <p class="text-2xl font-bold text-foreground mt-1 tabular-nums">
                             {{ listaPrazos.length }}
                         </p>
                         <span class="text-xs text-amber-600 dark:text-amber-400 font-medium">
@@ -269,7 +258,7 @@
                         <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                             Certificados Pendentes
                         </p>
-                        <p class="text-2xl font-bold text-foreground mt-1">
+                        <p class="text-2xl font-bold text-foreground mt-1 tabular-nums">
                             {{ listaCertificados.length }}
                         </p>
                         <span class="text-xs text-indigo-600 dark:text-indigo-400 font-medium">
@@ -289,7 +278,7 @@
                         <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                             Matrículas Ativas
                         </p>
-                        <p class="text-2xl font-bold text-foreground mt-1">
+                        <p class="text-2xl font-bold text-foreground mt-1 tabular-nums">
                             {{ totalCursando }}
                         </p>
                         <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
@@ -340,7 +329,7 @@
                 </div>
             </CardHeader>
 
-            <!-- Camada C: Barra compacta de Meta Diaria de Contatos (Exclusiva Secretaria na aba Faltantes) -->
+            <!-- Barra compacta de Meta Diária de Contatos (Exclusiva Secretaria na aba Faltantes) -->
             <div
                 v-if="ehSecretaria && abaAtiva === 'faltantes' && !carregando"
                 class="px-4 py-3 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -400,277 +389,29 @@
             </div>
 
             <CardContent v-else class="p-0 flex-1">
-                <!-- TABELA 1: FALTANTES (+14 DIAS) -->
-                <Table v-if="abaAtiva === 'faltantes'">
-                    <TableHeader class="bg-muted/50">
-                        <TableRow>
-                            <TableHead class="pl-4">Aluno / Curso</TableHead>
-                            <TableHead class="text-center hidden sm:table-cell">Última Presença</TableHead>
-                            <TableHead class="text-center">Acompanhamento</TableHead>
-                            <TableHead class="text-end pr-4">Ações</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow v-for="item in itensExibidos" :key="item.id">
-                            <TableCell class="pl-4 py-3">
-                                <div class="flex items-center gap-3">
-                                    <Avatar :name="item.aluno?.nome" />
-                                    <div class="flex flex-col min-w-0">
-                                        <span class="font-bold text-foreground truncate">
-                                            {{ formatarNome(item.aluno?.nome) }}
-                                        </span>
-                                        <span class="text-xs text-muted-foreground truncate">
-                                            {{ item.curso?.nome }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </TableCell>
+                <DashboardAbaFaltantes
+                    v-if="abaAtiva === 'faltantes'"
+                    :itens="itensExibidos"
+                    @abrir-contato="abrirModalContato"
+                    @editar-aluno="irParaEditarAluno"
+                />
 
-                            <TableCell class="text-center hidden sm:table-cell">
-                                <div class="flex flex-col items-center">
-                                    <Tooltip :content="`Há ${item.diasAusente} dias sem vir`" position="top">
-                                        <span class="text-xs text-muted-foreground cursor-help">
-                                            {{ item.ultimaPresenca ? `${formatarDataBR(item.ultimaPresenca)}` : '---' }}
-                                        </span>
-                                    </Tooltip>
-                                </div>
-                            </TableCell>
+                <DashboardAbaPrazos
+                    v-else-if="abaAtiva === 'prazos'"
+                    :itens="itensExibidos"
+                    @concluir="abrirModalConcluir"
+                    @editar-aluno="irParaEditarAluno"
+                />
 
-                            <TableCell class="text-center">
-                                <div class="flex flex-col items-center gap-1">
-                                    <Badge
-                                        v-if="item.statusContato === 'sem_contato'"
-                                        variant="ghost"
-                                        class="text-[10px]"
-                                    >
-                                        Nenhum Contato
-                                    </Badge>
-
-                                    <Badge
-                                        v-else-if="item.statusContato === 'rechamada'"
-                                        variant="warning"
-                                        class="text-[10px]"
-                                    >
-                                        Não retornou
-                                    </Badge>
-
-                                    <Badge
-                                        v-else
-                                        variant="success"
-                                        class="text-[10px]"
-                                    >
-                                        Contatado
-                                    </Badge>
-
-                                    <!-- Botao para abrir o historico -->
-                                    <button
-                                        v-if="item.ultimoContato"
-                                        type="button"
-                                        @click="abrirModalContato(item)"
-                                        class="text-[11px] text-muted-foreground hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1 cursor-pointer transition-colors mt-0.5"
-                                        title="Clique para ver o histórico de observações"
-                                    >
-                                        <MessageSquare class="w-3 h-3" />
-                                        <span>{{ formatarDataBR(item.ultimoContato) }} ({{ item.historicoContatos.length }}x)</span>
-                                    </button>
-                                </div>
-                            </TableCell>
-
-                            <TableCell class="pr-4 py-2 text-end">
-                                <div class="flex items-center justify-end gap-2">
-                                    <Tooltip :content="item.ultimoContato ? 'Novo Contato' : 'Registrar Contato'" position="top">
-                                        <Button
-                                            size="sm"
-                                            :variant="item.statusContato === 'aguardando' ? 'outline' : 'default'"
-                                            @click="abrirModalContato(item)"
-                                        >
-                                            <PhoneCall size="14" />
-                                        </Button>
-                                    </Tooltip>
-
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        class="px-2.5 bg-background border-border text-foreground hover:bg-muted"
-                                        @click="irParaEditarAluno(item)"
-                                        title="Editar dados do aluno"
-                                    >
-                                        <Edit class="w-4 h-4" />
-                                    </Button>
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-
-                <!-- TABELA 2: RETA FINAL (<= 30 DIAS OU VENCIDOS) -->
-                <Table v-else-if="abaAtiva === 'prazos'">
-                    <TableHeader class="bg-muted/50">
-                        <TableRow>
-                            <TableHead class="pl-4">Aluno / Curso</TableHead>
-                            <TableHead class="text-center hidden sm:table-cell">Data de Término</TableHead>
-                            <TableHead class="text-center">Prazo Restante</TableHead>
-                            <TableHead class="text-end pr-4">Ações</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow v-for="item in itensExibidos" :key="item.id">
-                            <TableCell class="pl-4 py-3">
-                                <div class="flex items-center gap-3">
-                                    <Avatar :name="item.aluno?.nome" />
-                                    <div class="flex flex-col min-w-0">
-                                        <span class="font-bold text-foreground truncate">
-                                            {{ formatarNome(item.aluno?.nome) }}
-                                        </span>
-                                        <span class="text-xs text-muted-foreground truncate">
-                                            {{ item.curso?.nome }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </TableCell>
-
-                            <TableCell class="text-center hidden sm:table-cell text-sm text-muted-foreground">
-                                {{ formatarDataBR(item.data_fim) }}
-                            </TableCell>
-
-                            <TableCell class="text-center">
-                                <Badge
-                                    v-if="item.diasRestantes < 0"
-                                    variant="destructive"
-                                    class="text-[11px]"
-                                >
-                                    Vencido há {{ Math.abs(item.diasRestantes) }} dias
-                                </Badge>
-                                <Badge
-                                    v-else-if="item.diasRestantes === 0"
-                                    variant="default"
-                                    class="bg-amber-500 text-white text-[11px]"
-                                >
-                                    Termina Hoje
-                                </Badge>
-                                <Badge
-                                    v-else
-                                    variant="secondary"
-                                    class="bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30 text-[11px]"
-                                >
-                                    Faltam {{ item.diasRestantes }} dias
-                                </Badge>
-                            </TableCell>
-
-                            <TableCell class="pr-4 py-2 text-end">
-                                <div class="flex items-center justify-end gap-2">
-                                    <Button
-                                        size="sm"
-                                        variant="default"
-                                        class="bg-emerald-600 hover:bg-emerald-700 text-white"
-                                        @click="abrirModalConcluir(item)"
-                                    >
-                                        <CheckCircle2 class="w-3.5 h-3.5 sm:mr-1.5" />
-                                        <span class="hidden sm:inline">Concluir</span>
-                                    </Button>
-
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        class="px-2.5 bg-background border-border text-foreground hover:bg-muted"
-                                        @click="irParaEditarAluno(item)"
-                                        title="Prorrogar prazo ou editar matrícula"
-                                    >
-                                        <Calendar class="w-4 h-4" />
-                                    </Button>
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-
-                <!-- TABELA 3: CERTIFICADOS PENDENTES -->
-                <Table v-else-if="abaAtiva === 'certificados'">
-                    <TableHeader class="bg-muted/50">
-                        <TableRow>
-                            <TableHead class="pl-4">Aluno / Curso</TableHead>
-                            <TableHead class="text-center hidden sm:table-cell">Data de Conclusão</TableHead>
-                            <TableHead class="text-center">Status do Certificado</TableHead>
-                            <TableHead class="text-end pr-4">Gerenciar</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow v-for="item in itensExibidos" :key="item.id">
-                            <TableCell class="pl-4 py-3">
-                                <div class="flex items-center gap-3">
-                                    <Avatar :name="item.aluno?.nome" />
-                                    <div class="flex flex-col min-w-0">
-                                        <span class="font-bold text-foreground truncate">
-                                            {{ formatarNome(item.aluno?.nome) }}
-                                        </span>
-                                        <span class="text-xs text-muted-foreground truncate">
-                                            {{ item.curso?.nome }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </TableCell>
-
-                            <TableCell class="text-center hidden sm:table-cell text-sm text-muted-foreground">
-                                {{ formatarDataBR(item.data_conclusao) }}
-                            </TableCell>
-
-                            <TableCell class="text-center">
-                                <Badge
-                                    v-if="item.situacao_certificado === 'nao_solicitado'"
-                                    variant="destructive"
-                                    class="text-[10px] uppercase"
-                                >
-                                    Não Solicitado
-                                </Badge>
-                                <Badge
-                                    v-else-if="item.situacao_certificado === 'pendente'"
-                                    variant="secondary"
-                                    class="bg-amber-500/15 text-amber-700 dark:text-amber-400 text-[10px] uppercase"
-                                >
-                                    Pendente
-                                </Badge>
-                                <Badge
-                                    v-else
-                                    variant="secondary"
-                                    class="bg-blue-500/15 text-blue-700 dark:text-blue-400 text-[10px] uppercase"
-                                >
-                                    Emitido (Aguardando Entrega)
-                                </Badge>
-                            </TableCell>
-
-                            <TableCell class="pr-4 py-2 text-end">
-                                <div class="flex justify-end">
-                                    <Dropdown align="right">
-                                        <template #trigger>
-                                            <Button size="sm" variant="outline" class="bg-background border-border text-foreground hover:bg-muted text-xs">
-                                                Alterar Status
-                                                <ChevronDown class="w-3.5 h-3.5 ml-1.5" />
-                                            </Button>
-                                        </template>
-                                        <template #content>
-                                            <button @click="atualizarCertificado(item.id, 'nao_solicitado')" class="w-full text-left px-4 py-2 hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-medium cursor-pointer">
-                                                Não Solicitado
-                                            </button>
-                                            <button @click="atualizarCertificado(item.id, 'pendente')" class="w-full text-left px-4 py-2 hover:bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-medium cursor-pointer">
-                                                Pendente
-                                            </button>
-                                            <button @click="atualizarCertificado(item.id, 'emitido')" class="w-full text-left px-4 py-2 hover:bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-medium cursor-pointer">
-                                                Emitido
-                                            </button>
-                                            <button @click="atualizarCertificado(item.id, 'entregue')" class="w-full text-left px-4 py-2 hover:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-medium border-t border-border cursor-pointer">
-                                                Marcar como Entregue (Concluir fila)
-                                            </button>
-                                        </template>
-                                    </Dropdown>
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
+                <DashboardAbaCertificados
+                    v-else-if="abaAtiva === 'certificados'"
+                    :itens="itensExibidos"
+                    @alterar-certificado="atualizarCertificado"
+                />
             </CardContent>
         </Card>
 
-        <!-- Modal de Registro e Historico de Contato -->
+        <!-- Modal de Registro e Histórico de Contato -->
         <Modal
             v-model="modalContatoAberto"
             title="Acompanhamento de Faltas"
@@ -691,7 +432,7 @@
                     </div>
                 </div>
 
-                <!-- Nova Observacao -->
+                <!-- Nova Observação -->
                 <FormGroup label="Nova Observação de Contato (Opcional)" id="obs-contato">
                     <textarea
                         id="obs-contato"
@@ -702,7 +443,7 @@
                     ></textarea>
                 </FormGroup>
 
-                <!-- Historico de Contatos Anteriores -->
+                <!-- Histórico de Contatos Anteriores -->
                 <div v-if="itemContatoSelecionado.historicoContatos?.length > 0" class="space-y-2 pt-2 border-t border-border">
                     <h4 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                         <MessageSquare class="w-3.5 h-3.5" />
@@ -720,7 +461,7 @@
                                     <span>Contato realizado</span>
                                     <span v-if="reg.usuario_nome" class="text-[11px] text-muted-foreground"> - {{ formatarNome(reg.usuario_nome) }}</span>
                                 </div>
-                                <span>{{ formatarDataBR(reg.data_contato) }}</span>
+                                <span class="tabular-nums">{{ formatarDataBR(reg.data_contato) }}</span>
                             </div>
                             <div class="pt-0.5 space-y-0.5">
                                 <p class="text-foreground whitespace-pre-wrap break-words leading-relaxed">
@@ -742,7 +483,7 @@
             </template>
         </Modal>
 
-        <!-- Modal de Conclusao -->
+        <!-- Modal de Conclusão -->
         <ModalConcluirAluno
             v-model="modalConcluirAberto"
             :matricula="matriculaParaConcluir"
