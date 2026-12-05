@@ -2,14 +2,12 @@
     import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
     import { supabase } from '@/lib/supabase';
     import {
-        Plus,
         Search,
         MoreVertical,
         Pencil,
         Trash2,
         Loader2,
         ChevronRight,
-        Layers,
         Upload,
         FileText,
         X
@@ -23,7 +21,6 @@
     } from '../utils/ordenacao';
 
     import Card from '@/components/ui/Card.vue';
-    import CardContent from '@/components/ui/CardContent.vue';
     import Button from '@/components/ui/Button.vue';
     import Input from '@/components/ui/Input.vue';
     import Select from '@/components/ui/Select.vue';
@@ -103,6 +100,15 @@
             limparInputPdf();
         }
     });
+
+    const temFiltrosAtivos = computed(() => {
+        return Boolean(termoPesquisa.value.trim() || filtroCurso.value !== 'todos');
+    });
+
+    const limparFiltros = () => {
+        termoPesquisa.value = '';
+        filtroCurso.value = 'todos';
+    };
 
     const getChaveModulo = (moduloId) => {
         return moduloId ? String(moduloId) : 'sem_modulo';
@@ -742,6 +748,10 @@
         }
     };
 
+    const abrirModalModulos = () => {
+        modalModulosAberto.value = true;
+    };
+
     const abrirModalNova = () => {
         editandoId.value = null;
         pdfUrlOriginal.value = '';
@@ -1003,6 +1013,11 @@
         }
     };
 
+    defineExpose({
+        abrirModalNovo: abrirModalNova,
+        abrirModalModulos
+    });
+
     onMounted(() => {
         carregarTudo();
 
@@ -1041,67 +1056,61 @@
 </script>
 
 <template>
-    <div class="space-y-6">
-        <!-- Busca, Filtro por Curso e Acoes -->
-        <Card>
-            <CardContent class="p-4 flex flex-col xl:flex-row xl:items-end justify-between gap-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 max-w-2xl">
-                    <FormGroup label="Pesquisar Atividade" id="pesquisa-atividade">
-                        <div class="relative">
-                            <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                            <Input
-                                v-model="termoPesquisa"
-                                placeholder="Buscar por atividade, módulo ou curso..."
-                                class="pl-9"
-                            />
-                        </div>
-                    </FormGroup>
+    <div>
+        <!-- Card Unico: Abas, Pesquisa, Filtro por Curso e Lista Agrupada -->
+        <Card class="min-h-[60dvh] flex flex-col overflow-hidden">
+            <!-- Barra Superior Integrada -->
+            <div class="p-4 border-b border-border flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <slot name="abas" />
 
-                    <FormGroup label="Filtrar por Curso" id="filtro-curso-atividade">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 xl:justify-end">
+                    <div class="relative flex-1 xl:max-w-xs">
+                        <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                        <Input
+                            v-model="termoPesquisa"
+                            placeholder="Buscar por atividade, módulo ou curso..."
+                            class="pl-9 h-9 text-sm"
+                        />
+                    </div>
+
+                    <div class="w-full sm:w-52 shrink-0">
                         <Select
                             v-model="filtroCurso"
                             :options="opcoesFiltroCurso"
+                            class="h-9 text-sm"
                         />
-                    </FormGroup>
+                    </div>
                 </div>
+            </div>
 
-                <div class="flex flex-wrap items-center justify-end gap-2 shrink-0">
-                    <Button
-                        variant="outline"
-                        class="h-10 shrink-0 bg-background text-foreground border-border hover:bg-muted"
-                        @click="modalModulosAberto = true"
-                    >
-                        <Layers class="w-4 h-4 mr-1.5" />
-                        Gerenciar Módulos
-                    </Button>
-
-                    <Button
-                        variant="default"
-                        class="h-10 shrink-0"
-                        @click="abrirModalNova"
-                    >
-                        <Plus class="w-4 h-4 mr-1.5" />
-                        Nova Atividade
-                    </Button>
-                </div>
-            </CardContent>
-        </Card>
-
-        <!-- Lista Agrupada por Modulo (Recolhida por Padrao) -->
-        <Card class="min-h-[60dvh]">
-            <div v-if="carregando" class="p-8 text-center text-muted-foreground">
+            <div v-if="carregando" class="flex-1 flex items-center justify-center p-12 text-sm text-muted-foreground">
                 Carregando atividades...
             </div>
 
-            <div v-else-if="gruposModulos.length === 0" class="p-8 text-center text-muted-foreground">
-                {{
-                    termoPesquisa || filtroCurso !== 'todos'
-                        ? 'Nenhum módulo ou atividade encontrada para os filtros aplicados.'
-                        : 'Nenhum módulo ou atividade cadastrada. Comece criando um módulo ou uma nova atividade.'
-                }}
+            <div
+                v-else-if="gruposModulos.length === 0"
+                class="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-2 text-muted-foreground"
+            >
+                <p class="text-sm font-medium text-foreground">
+                    {{
+                        temFiltrosAtivos
+                            ? 'Nenhum módulo ou atividade encontrada para os filtros aplicados.'
+                            : 'Nenhum módulo ou atividade cadastrada. Comece criando um módulo ou uma nova atividade.'
+                    }}
+                </p>
+                <Button
+                    v-if="temFiltrosAtivos"
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    class="mt-1 h-8 text-xs"
+                    @click="limparFiltros"
+                >
+                    Limpar filtros
+                </Button>
             </div>
 
-            <div v-else class="flex flex-col">
+            <div v-else class="flex flex-col flex-1">
                 <div
                     v-for="(grupo, grupoIndex) in gruposModulos"
                     :key="grupo.id"

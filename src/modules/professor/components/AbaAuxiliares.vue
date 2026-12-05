@@ -2,7 +2,6 @@
     import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
     import { supabase } from '@/lib/supabase';
     import {
-        Plus,
         Search,
         MoreVertical,
         Pencil,
@@ -19,7 +18,6 @@
     } from '../utils/ordenacao';
 
     import Card from '@/components/ui/Card.vue';
-    import CardContent from '@/components/ui/CardContent.vue';
     import Button from '@/components/ui/Button.vue';
     import Input from '@/components/ui/Input.vue';
     import FormGroup from '@/components/ui/FormGroup.vue';
@@ -421,6 +419,10 @@
         }
     };
 
+    defineExpose({
+        abrirModalNovo
+    });
+
     onMounted(() => {
         carregarArquivos();
 
@@ -443,46 +445,48 @@
 </script>
 
 <template>
-    <div class="space-y-6">
-        <!-- Busca e Cadastro -->
-        <Card>
-            <CardContent class="p-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                <div class="w-full sm:max-w-md">
-                    <FormGroup label="Pesquisar Arquivo" id="pesquisa-auxiliar">
-                        <div class="relative">
-                            <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                            <Input
-                                v-model="termoPesquisa"
-                                placeholder="Buscar pelo nome do arquivo..."
-                                class="pl-9"
-                            />
-                        </div>
-                    </FormGroup>
+    <div>
+        <!-- Card Unico: Abas, Pesquisa e Lista -->
+        <Card class="min-h-[60dvh] flex flex-col overflow-hidden">
+            <!-- Barra Superior Integrada -->
+            <div class="p-4 border-b border-border flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <slot name="abas" />
+
+                <div class="relative w-full xl:max-w-xs">
+                    <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                    <Input
+                        v-model="termoPesquisa"
+                        placeholder="Buscar pelo nome do arquivo..."
+                        class="pl-9 h-9 text-sm"
+                    />
                 </div>
+            </div>
 
-                <Button
-                    variant="default"
-                    class="h-10 shrink-0"
-                    @click="abrirModalNovo"
-                >
-                    <Plus class="w-4 h-4 mr-1.5" />
-                    Novo Arquivo
-                </Button>
-            </CardContent>
-        </Card>
-
-        <!-- Lista de Arquivos Auxiliares -->
-        <Card class="min-h-[60dvh]">
-            <div v-if="carregando" class="p-8 text-center text-muted-foreground">
+            <div v-if="carregando" class="flex-1 flex items-center justify-center p-12 text-sm text-muted-foreground">
                 Carregando arquivos auxiliares...
             </div>
 
-            <div v-else-if="arquivosFiltrados.length === 0" class="p-8 text-center text-muted-foreground">
-                {{ termoPesquisa ? 'Nenhum arquivo encontrado.' : 'Nenhum arquivo auxiliar cadastrado.' }}
+            <div
+                v-else-if="arquivosFiltrados.length === 0"
+                class="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-2 text-muted-foreground"
+            >
+                <p class="text-sm font-medium text-foreground">
+                    {{ termoPesquisa ? 'Nenhum arquivo encontrado para a busca atual.' : 'Nenhum arquivo auxiliar cadastrado.' }}
+                </p>
+                <Button
+                    v-if="termoPesquisa"
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    class="mt-1 h-8 text-xs"
+                    @click="termoPesquisa = ''"
+                >
+                    Limpar busca
+                </Button>
             </div>
 
-            <div v-else class="flex flex-col">
-                <div class="hidden md:flex items-center gap-4 p-4 border-b border-border bg-muted/50 text-sm font-semibold text-muted-foreground">
+            <div v-else class="flex flex-col flex-1">
+                <div class="hidden md:flex items-center gap-4 px-4 py-3 border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground">
                     <div class="w-16 text-center">Ordem</div>
                     <div class="flex-1">Nome do Arquivo</div>
                     <div class="w-16 text-center">Drive</div>
