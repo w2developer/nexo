@@ -4,7 +4,7 @@
     import {
         Plus,
         Search,
-        Menu,
+        MoreVertical,
         Pencil,
         Trash2,
         Loader2,
@@ -1287,9 +1287,11 @@
                                                     <Button
                                                         size="sm"
                                                         variant="outline"
+                                                        aria-label="Mais ações"
+                                                        title="Mais ações"
                                                         class="bg-background border border-border text-foreground hover:bg-muted px-2 rounded-md transition-colors shadow-sm"
                                                     >
-                                                        <Menu class="w-4 h-4" />
+                                                        <MoreVertical class="w-4 h-4" />
                                                     </Button>
                                                 </template>
                                                 <template #content>
