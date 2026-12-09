@@ -2,7 +2,17 @@
     import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
     import { supabase } from '@/lib/supabase';
     import { useRouter } from 'vue-router';
-    import { MoreVertical, UserPen, ClipboardClock, SquareCheck, Trash2, CopyPlus } from '@lucide/vue';
+    import {
+        Search,
+        Check,
+        RotateCcw,
+        MoreVertical,
+        UserPen,
+        ClipboardClock,
+        SquareCheck,
+        Trash2,
+        CopyPlus
+    } from '@lucide/vue';
     import Modal from '@/components/ui/Modal.vue';
 
     import { turnos, diaSemana, horas } from '@/utils/constants';
@@ -23,10 +33,8 @@
     import Avatar from '@/components/ui/Avatar.vue';
     import Button from '@/components/ui/Button.vue';
     import Card from '@/components/ui/Card.vue';
-    import CardHeader from '@/components/ui/CardHeader.vue';
     import CardContent from '@/components/ui/CardContent.vue';
     import Dropdown from '@/components/ui/Dropdown.vue';
-    import FormGroup from '@/components/ui/FormGroup.vue';
     import Input from '@/components/ui/Input.vue';
     import Select from '@/components/ui/Select.vue';
     import Switch from '@/components/ui/Switch.vue';
@@ -41,6 +49,7 @@
     import ModalConcluirAluno from '../components/ModalConcluirAluno.vue';
     import ModalExcluirAluno from '@/modules/shared/components/ModalExcluirAluno.vue';
 
+    // Transicao temporaria: serao substituidos por usePreferencias() e formatarNome() global
     const STORAGE_KEY_REORGANIZAR = 'presenca_reorganizar_lista';
     const STORAGE_KEY_NOMES_MAIUSCULOS = 'presenca_nomes_maiusculos';
 
@@ -68,6 +77,8 @@
     const carregandoAlunos = ref(true);
     const erroAlunos = ref(false);
     const presencasConfirmadas = ref([]);
+
+    // Preferencias locais temporarias (migracao prevista para Preferencias de Usuarios)
     const reorganizarLista = ref(obterPreferenciaBooleana(STORAGE_KEY_REORGANIZAR, true));
     const nomesMaiusculos = ref(obterPreferenciaBooleana(STORAGE_KEY_NOMES_MAIUSCULOS, false));
 
@@ -116,7 +127,7 @@
         alunos.value = alunos.value.filter(item => item.aluno_id !== alunoIdExcluido);
     };
 
-    // Verifica se existem registros de contato antes de confirmar a presença
+    // Verifica se existem registros de contato antes de confirmar a presenca
     const iniciarTogglePresenca = async (item) => {
         const jaConfirmado = presencasConfirmadas.value.includes(item.id);
 
@@ -146,7 +157,7 @@
         }
     };
 
-    // Persiste a marcação ou remoção da presença no banco com atualização otimista
+    // Persiste a marcacao ou remocao da presenca no banco com atualizacao otimista
     const efetivarTogglePresenca = async (item, limparContatos = false) => {
         const dataHoje = getHojeString();
         const jaConfirmado = presencasConfirmadas.value.includes(item.id);
@@ -209,9 +220,36 @@
     });
 
     watch(turnoSelecionado, (novoTurno) => {
-        if (novoTurno && horasFiltradas.value.length > 0) horaSelecionada.value = horasFiltradas.value[0].value;
-        else horaSelecionada.value = null;
+        if (!novoTurno) {
+            horaSelecionada.value = null;
+            return;
+        }
+
+        const horaValidaNoTurno = horasFiltradas.value.some(h => h.value === horaSelecionada.value);
+        if (!horaValidaNoTurno && horasFiltradas.value.length > 0) {
+            horaSelecionada.value = horasFiltradas.value[0].value;
+        }
     });
+
+    const estaNoHorarioAtual = computed(() => {
+        const atual = getHoraETurnoAtual();
+        const diaAtual = getDiaAtual();
+
+        return (
+            !termoPesquisa.value.trim() &&
+            turnoSelecionado.value === atual.turno &&
+            diaSelecionando.value === diaAtual &&
+            horaSelecionada.value === atual.hora
+        );
+    });
+
+    const restaurarHorarioAtual = () => {
+        const atual = getHoraETurnoAtual();
+        termoPesquisa.value = '';
+        diaSelecionando.value = getDiaAtual();
+        horaSelecionada.value = atual.hora;
+        turnoSelecionado.value = atual.turno;
+    };
 
     const alunosListagem = computed(() => {
         const termo = termoPesquisa.value.toLowerCase().trim();
@@ -254,6 +292,14 @@
         ).length;
     });
 
+    const totalPresenciaisNoFiltro = computed(() => {
+        return alunosListagem.value.filter(item => item.ead !== true).length;
+    });
+
+    const todosPresentesNoFiltro = computed(() => {
+        return totalPresenciaisNoFiltro.value > 0 && presentesNoFiltro.value >= totalPresenciaisNoFiltro.value;
+    });
+
     const buscarAlunos = async (silencioso = false) => {
         try {
             if (!silencioso) carregandoAlunos.value = true;
@@ -265,10 +311,10 @@
 
             if (supabaseError) throw supabaseError;
 
-            alunos.value = data;
+            alunos.value = data || [];
             const dataHojeString = getHojeString();
 
-            presencasConfirmadas.value = data
+            presencasConfirmadas.value = alunos.value
                 .filter(item => item.registro_presenca?.some(p => p.data_presenca === dataHojeString))
                 .map(item => item.id);
         } catch (err) {
@@ -295,75 +341,164 @@
 </script>
 
 <template>
-    <div class="space-y-6">
-        <Card>
-            <CardHeader class="p-4 font-bold text-xl border-b border-border text-foreground">
-                <h2>Filtros e Pesquisa</h2>
-            </CardHeader>
-            <CardContent class="p-4">
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <FormGroup label="Buscar Aluno" id="pesquisa">
-                        <Input v-model="termoPesquisa" placeholder="Digite o nome..." />
-                    </FormGroup>
-                    <FormGroup label="Selecionar Turno" id="turno">
-                        <Select v-model="turnoSelecionado" :options="turnos" placeholder="Todos" />
-                    </FormGroup>
-                    <FormGroup label="Selecionar Dia" id="dia">
-                        <Select v-model="diaSelecionando" :options="diaSemana" placeholder="Todos" />
-                    </FormGroup>
-                    <FormGroup label="Selecionar Hora" id="hora">
-                        <Select v-model="horaSelecionada" :options="horasFiltradas" placeholder="Todas" />
-                    </FormGroup>
+    <div class="w-full space-y-5 pb-12">
+        <!-- Cabecalho Limpo da Pagina -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                    Marcar Presença
+                </h1>
+                <p class="text-xs sm:text-sm text-muted-foreground">
+                    Registre a frequência diária das turmas por turno, dia e horário.
+                </p>
+            </div>
+
+            <div
+                v-if="!carregandoAlunos && !erroAlunos"
+                class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold tabular-nums self-start sm:self-auto shrink-0 transition-colors"
+                :class="
+                    todosPresentesNoFiltro
+                        ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                        : 'border-border bg-card text-foreground'
+                "
+            >
+                <span
+                    class="h-2 w-2 rounded-full shrink-0"
+                    :class="todosPresentesNoFiltro ? 'bg-emerald-500' : 'bg-primary'"
+                ></span>
+                <span>{{ presentesNoFiltro }} / {{ alunosListagem.length }} presentes</span>
+            </div>
+        </div>
+
+        <!-- Card Unico: Filtros Compactos + Lista Operacional -->
+        <Card class="min-h-[65dvh] flex flex-col overflow-hidden">
+            <!-- Barra Superior de Filtros (1 linha no desktop) -->
+            <div class="p-4 border-b border-border">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+                    <div class="relative sm:col-span-2 lg:col-span-5">
+                        <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                        <Input
+                            v-model="termoPesquisa"
+                            placeholder="Buscar aluno pelo nome..."
+                            aria-label="Buscar aluno pelo nome"
+                            class="pl-9 h-9 text-sm"
+                        />
+                    </div>
+
+                    <div class="lg:col-span-2">
+                        <Select
+                            v-model="turnoSelecionado"
+                            :options="turnos"
+                            placeholder="Todos os turnos"
+                            class="h-9 text-sm"
+                        />
+                    </div>
+
+                    <div class="lg:col-span-3">
+                        <Select
+                            v-model="diaSelecionando"
+                            :options="diaSemana"
+                            placeholder="Todos os dias"
+                            class="h-9 text-sm"
+                        />
+                    </div>
+
+                    <div class="lg:col-span-2">
+                        <Select
+                            v-model="horaSelecionada"
+                            :options="horasFiltradas"
+                            placeholder="Todos os horários"
+                            class="h-9 text-sm"
+                        />
+                    </div>
                 </div>
-            </CardContent>
-        </Card>
+            </div>
 
-        <Card class="min-h-[100dvh] flex flex-col">
-            <CardHeader class="flex flex-row items-center justify-between gap-4 p-4 font-bold text-xl border-b border-border text-foreground">
-                <h2>Marcar Presença ({{ presentesNoFiltro }})</h2>
+            <!-- Faixa de Resumo do Filtro + Bloco Temporario de Preferencias -->
+            <div class="px-4 py-2.5 border-b border-border bg-muted/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span class="tabular-nums">
+                        Exibindo <strong class="text-foreground">{{ alunosListagem.length }}</strong>
+                        {{ alunosListagem.length === 1 ? 'aluno' : 'alunos' }}
+                        <template v-if="termoPesquisa.trim()"> para "{{ termoPesquisa.trim() }}"</template>
+                    </span>
 
-                <div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+                    <Button
+                        v-if="!estaNoHorarioAtual"
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        class="h-7 px-2 text-xs text-primary hover:text-primary hover:bg-primary/10"
+                        @click="restaurarHorarioAtual"
+                    >
+                        <RotateCcw class="w-3 h-3 mr-1" />
+                        Horário atual
+                    </Button>
+                </div>
+
+                <!-- Bloco isolado: sera removido na Etapa 4 de Preferencias de Usuarios -->
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <div class="flex items-center gap-2">
                         <label
                             for="switch-nomes-maiusculos"
-                            class="text-sm font-medium text-muted-foreground cursor-pointer select-none"
+                            class="text-xs font-medium text-muted-foreground cursor-pointer select-none"
                         >
                             Nomes em maiúsculo
                         </label>
                         <Switch id="switch-nomes-maiusculos" v-model="nomesMaiusculos" />
                     </div>
 
-                    <span class="hidden sm:block h-4 w-px bg-border" aria-hidden="true" />
+                    <span class="hidden sm:block h-3.5 w-px bg-border" aria-hidden="true" />
 
                     <div class="flex items-center gap-2">
                         <label
                             for="switch-reorganizar"
-                            class="text-sm font-medium text-muted-foreground cursor-pointer select-none"
+                            class="text-xs font-medium text-muted-foreground cursor-pointer select-none"
                         >
                             Reorganizar lista
                         </label>
                         <Switch id="switch-reorganizar" v-model="reorganizarLista" />
                     </div>
                 </div>
-            </CardHeader>
+            </div>
 
-            <div v-if="carregandoAlunos" class="p-8 text-center text-muted-foreground">
+            <div v-if="carregandoAlunos" class="flex-1 flex items-center justify-center p-12 text-sm text-muted-foreground">
                 Carregando dados...
             </div>
 
-            <div v-else-if="erroAlunos" class="p-8 text-center text-red-500 dark:text-red-400">
+            <div v-else-if="erroAlunos" class="flex-1 flex items-center justify-center p-12 text-sm text-red-500 dark:text-red-400">
                 Erro ao buscar dados: {{ erroAlunos }}
+            </div>
+
+            <div
+                v-else-if="alunosListagem.length === 0"
+                class="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-2 text-muted-foreground"
+            >
+                <p class="text-sm font-medium text-foreground">
+                    Nenhum aluno encontrado para os filtros atuais.
+                </p>
+                <Button
+                    v-if="!estaNoHorarioAtual"
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    class="mt-1 h-8 text-xs"
+                    @click="restaurarHorarioAtual"
+                >
+                    <RotateCcw class="w-3.5 h-3.5 mr-1.5" />
+                    Voltar para o horário atual
+                </Button>
             </div>
 
             <CardContent v-else class="p-0 flex-1">
                 <div class="min-h-[300px]">
                     <Table>
-                        <TableHeader>
+                        <TableHeader class="bg-muted/50">
                             <TableRow>
-                                <TableHead class="pl-4">Aluno</TableHead>
+                                <TableHead class="pl-3 sm:pl-4">Aluno</TableHead>
                                 <TableHead class="text-center hidden min-[550px]:table-cell">Previsão de Término</TableHead>
                                 <TableHead class="text-center hidden min-[550px]:table-cell">Última Presença</TableHead>
-                                <TableHead class="text-end pr-4">Ações</TableHead>
+                                <TableHead class="text-end pr-3 sm:pr-4">Ações</TableHead>
                             </TableRow>
                         </TableHeader>
 
@@ -373,22 +508,22 @@
                                     v-for="item in alunosListagem"
                                     :key="item.id"
                                     class="presenca-linha align-middle transition-[background-color,opacity] duration-200"
-                                    :class="{'opacity-60 bg-muted/60': presencasConfirmadas.includes(item.id)}"
+                                    :class="{ 'opacity-60 bg-muted/60': presencasConfirmadas.includes(item.id) }"
                                 >
-                                    <TableCell class="presenca-celula-aluno pl-4 py-3 transition-shadow duration-200">
-                                        <div class="flex items-center gap-3">
+                                    <TableCell class="presenca-celula-aluno pl-3 sm:pl-4 py-3 transition-shadow duration-200">
+                                        <div class="flex items-center gap-2.5 sm:gap-3">
                                             <Avatar
                                                 :name="item.aluno?.nome"
-                                                class="presenca-avatar transition-shadow duration-200"
+                                                class="presenca-avatar transition-shadow duration-200 shrink-0"
                                             />
-                                            <div class="flex flex-col">
+                                            <div class="flex flex-col min-w-0">
                                                 <span
-                                                    class="presenca-nome font-medium text-foreground transition-colors duration-200"
+                                                    class="presenca-nome font-semibold text-sm text-foreground leading-snug transition-colors duration-200"
                                                     :class="{ uppercase: nomesMaiusculos }"
                                                 >
                                                     {{ formatarNome(item.aluno?.nome) }}
                                                 </span>
-                                                <span class="text-xs text-muted-foreground truncate max-w-[200px] md:max-w-[300px]">
+                                                <span class="text-xs text-muted-foreground leading-snug sm:truncate sm:max-w-[300px]">
                                                     {{ item.curso?.nome || 'Curso não informado' }}
                                                 </span>
                                             </div>
@@ -422,16 +557,25 @@
                                         <span v-else>EAD</span>
                                     </TableCell>
 
-                                    <TableCell class="pr-4 py-2">
-                                        <div class="flex items-center justify-end gap-2">
+                                    <TableCell class="pr-3 sm:pr-4 py-2">
+                                        <div class="flex items-center justify-end gap-1.5 sm:gap-2">
                                             <Button
                                                 v-if="item.ead !== true"
                                                 size="sm"
-                                                :variant="presencasConfirmadas.includes(item.id) ? 'outline' : 'default'"
-                                                class="presenca-acao"
+                                                variant="outline"
+                                                class="presenca-acao px-2.5 sm:px-3 font-semibold transition-colors shrink-0"
+                                                :class="
+                                                    presencasConfirmadas.includes(item.id)
+                                                        ? 'bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted'
+                                                        : 'border-primary/30 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary'
+                                                "
                                                 @click="iniciarTogglePresenca(item)"
                                             >
-                                                {{ presencasConfirmadas.includes(item.id) ? 'Desfazer' : 'Presença' }}
+                                                <Check
+                                                    v-if="!presencasConfirmadas.includes(item.id)"
+                                                    class="hidden sm:inline-block w-3.5 h-3.5 mr-1"
+                                                />
+                                                <span>{{ presencasConfirmadas.includes(item.id) ? 'Desfazer' : 'Presença' }}</span>
                                             </Button>
 
                                             <Dropdown>
@@ -441,7 +585,7 @@
                                                         variant="outline"
                                                         aria-label="Mais ações"
                                                         title="Mais ações"
-                                                        class="presenca-acao bg-background border border-border text-foreground hover:bg-muted px-2 rounded-md transition-colors shadow-sm"
+                                                        class="presenca-acao bg-background border border-border text-foreground hover:bg-muted px-2 rounded-md transition-colors shadow-sm shrink-0"
                                                     >
                                                         <MoreVertical class="w-4 h-4" />
                                                     </Button>
@@ -492,16 +636,8 @@
                         </TableBody>
                     </Table>
                 </div>
-
-                <div v-if="alunosListagem.length === 0" class="p-8 text-center text-muted-foreground border-t border-border">
-                    Nenhum aluno encontrado para os filtros atuais.
-                </div>
             </CardContent>
         </Card>
-        <br>
-        <br>
-        <br>
-        <br>
 
         <ModalConcluirAluno
             v-model="modalConcluirAberto"
