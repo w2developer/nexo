@@ -1,5 +1,5 @@
 <script setup>
-    import { ref, computed, onMounted, onUnmounted } from 'vue';
+    import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
     import { useRouter } from 'vue-router';
     import { supabase } from '@/lib/supabase';
     import {
@@ -20,9 +20,12 @@
     import Input from '@/components/ui/Input.vue';
     import Badge from '@/components/ui/Badge.vue';
     import Avatar from '@/components/ui/Avatar.vue';
+    import Pagination from '@/components/ui/Pagination.vue';
 
     import SublistaMatriculas from '../components/SublistaMatriculas.vue';
     import ModalExcluirAluno from '../components/ModalExcluirAluno.vue';
+
+    const ITENS_POR_PAGINA = 20;
 
     const router = useRouter();
 
@@ -31,11 +34,37 @@
     const tipoUsuario = ref(null);
     const carregando = ref(true);
     const termoPesquisa = ref('');
+    const termoPesquisaDebounced = ref('');
     const filtroStatus = ref('todos');
+    const paginaAtual = ref(1);
     const linhaExpandida = ref(null);
     const modalExclusaoAberto = ref(false);
     const alunoParaExcluir = ref(null);
+
     let realtimeChannel = null;
+    let buscaTimer = null;
+    let realtimeTimer = null;
+
+    // Debounce na busca textual para evitar reprocessamento a cada tecla
+    watch(termoPesquisa, (novoValor) => {
+        clearTimeout(buscaTimer);
+        buscaTimer = setTimeout(() => {
+            termoPesquisaDebounced.value = novoValor;
+            paginaAtual.value = 1;
+            linhaExpandida.value = null;
+        }, 150);
+    });
+
+    // Retorna para a primeira pagina ao alternar o filtro de status
+    watch(filtroStatus, () => {
+        paginaAtual.value = 1;
+        linhaExpandida.value = null;
+    });
+
+    // Fecha a linha expandida ao navegar entre paginas
+    watch(paginaAtual, () => {
+        linhaExpandida.value = null;
+    });
 
     // Contadores de status
     const contadores = computed(() => {
@@ -59,8 +88,12 @@
     });
 
     const limparFiltros = () => {
+        clearTimeout(buscaTimer);
         termoPesquisa.value = '';
+        termoPesquisaDebounced.value = '';
         filtroStatus.value = 'todos';
+        paginaAtual.value = 1;
+        linhaExpandida.value = null;
     };
 
     // Navegacao e acoes da interface
@@ -129,9 +162,16 @@
         }
     };
 
+    const agendarAtualizacaoRealtime = () => {
+        clearTimeout(realtimeTimer);
+        realtimeTimer = setTimeout(() => {
+            buscarAlunos(true);
+        }, 300);
+    };
+
     // Filtro combinado por status e busca textual (nome ou codigo)
     const alunosFiltrados = computed(() => {
-        const termo = termoPesquisa.value.toLowerCase().trim();
+        const termo = termoPesquisaDebounced.value.toLowerCase().trim();
 
         return alunos.value.filter(aluno => {
             if (filtroStatus.value === 'ativos' && !aluno.ativo) return false;
@@ -145,6 +185,12 @@
         });
     });
 
+    // Fatia da pagina atual (20 alunos por pagina)
+    const alunosPaginados = computed(() => {
+        const inicio = (paginaAtual.value - 1) * ITENS_POR_PAGINA;
+        return alunosFiltrados.value.slice(inicio, inicio + ITENS_POR_PAGINA);
+    });
+
     // Ciclo de vida e Realtime
     onMounted(() => {
         const sessionUsuario = sessionStorage.getItem('tipo_usuario');
@@ -156,19 +202,15 @@
 
         realtimeChannel = supabase
             .channel('controle_geral_changes')
-            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'aluno' }, () => {
-                buscarAlunos(true);
-            })
-            .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'aluno' }, () => {
-                buscarAlunos(true);
-            })
-            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'matricula' }, () => {
-                buscarAlunos(true);
-            })
+            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'aluno' }, agendarAtualizacaoRealtime)
+            .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'aluno' }, agendarAtualizacaoRealtime)
+            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'matricula' }, agendarAtualizacaoRealtime)
             .subscribe();
     });
 
     onUnmounted(() => {
+        clearTimeout(buscaTimer);
+        clearTimeout(realtimeTimer);
         if (realtimeChannel) supabase.removeChannel(realtimeChannel);
     });
 </script>
@@ -197,7 +239,7 @@
             </Button>
         </div>
 
-        <!-- Card Unico: Filtros, Busca e Lista Expansible -->
+        <!-- Card Unico: Filtros, Busca e Lista Expansivel -->
         <Card class="min-h-[60dvh] flex flex-col overflow-hidden">
             <!-- Barra Superior Integrada -->
             <div class="p-4 border-b border-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -272,115 +314,112 @@
                     <div class="w-16 text-center shrink-0">Ações</div>
                 </div>
 
-                <!-- Linhas de Alunos -->
-                <div
-                    v-for="aluno in alunosFiltrados"
-                    :key="aluno.id"
-                    class="border-b border-border last:border-0 flex flex-col transition-colors"
-                    :class="{ 'bg-muted/35': linhaExpandida === aluno.id }"
-                >
-                    <!-- Linha Principal -->
+                <!-- Linhas de Alunos (20 por pagina) -->
+                <div class="flex-1">
                     <div
-                        class="flex items-center justify-between gap-3 md:gap-4 px-3 py-3 md:px-4 md:py-3.5 cursor-pointer hover:bg-muted/50 transition-colors"
-                        @click="toggleLinha(aluno.id)"
+                        v-for="aluno in alunosPaginados"
+                        :key="aluno.id"
+                        class="border-b border-border last:border-0 flex flex-col transition-colors"
+                        :class="{ 'bg-muted/35': linhaExpandida === aluno.id }"
                     >
-                        <div class="flex items-center gap-2.5 md:gap-3 flex-1 min-w-0">
-                            <div
-                                class="text-muted-foreground transition-transform duration-300 ease-in-out shrink-0"
-                                :class="{ 'rotate-90 text-primary': linhaExpandida === aluno.id }"
-                            >
-                                <ChevronRight class="w-5 h-5" />
-                            </div>
+                        <!-- Linha Principal -->
+                        <div
+                            class="flex items-center justify-between gap-3 md:gap-4 px-3 py-3 md:px-4 md:py-3.5 cursor-pointer hover:bg-muted/50 transition-colors"
+                            @click="toggleLinha(aluno.id)"
+                        >
+                            <div class="flex items-center gap-2.5 md:gap-3 flex-1 min-w-0">
+                                <div
+                                    class="text-muted-foreground transition-transform duration-200 ease-in-out shrink-0"
+                                    :class="{ 'rotate-90 text-primary': linhaExpandida === aluno.id }"
+                                >
+                                    <ChevronRight class="w-5 h-5" />
+                                </div>
 
-                            <Avatar :name="aluno.nome" class="w-9 h-9 md:w-10 md:h-10 shrink-0" />
+                                <Avatar :name="aluno.nome" class="w-9 h-9 md:w-10 md:h-10 shrink-0" />
 
-                            <div class="flex flex-col min-w-0">
-                                <span class="font-bold text-sm md:text-base text-foreground leading-tight truncate">
-                                    {{ formatarNome(aluno.nome) }}
-                                </span>
-
-                                <div class="md:hidden flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs text-muted-foreground">
-                                    <span class="font-mono tabular-nums">#{{ aluno.codigo }}</span>
-                                    <span>·</span>
-                                    <span class="tabular-nums">{{ formatarQuantidadeMatriculas(aluno.matricula) }}</span>
-                                    <span>·</span>
-                                    <span
-                                        class="font-medium"
-                                        :class="aluno.ativo ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'"
-                                    >
-                                        {{ aluno.ativo ? 'Ativo' : 'Inativo' }}
+                                <div class="flex flex-col min-w-0">
+                                    <span class="font-bold text-sm md:text-base text-foreground leading-tight truncate">
+                                        {{ formatarNome(aluno.nome) }}
                                     </span>
+
+                                    <div class="md:hidden flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs text-muted-foreground">
+                                        <span class="font-mono tabular-nums">#{{ aluno.codigo }}</span>
+                                        <span>·</span>
+                                        <span class="tabular-nums">{{ formatarQuantidadeMatriculas(aluno.matricula) }}</span>
+                                        <span>·</span>
+                                        <span
+                                            class="font-medium"
+                                            :class="aluno.ativo ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'"
+                                        >
+                                            {{ aluno.ativo ? 'Ativo' : 'Inativo' }}
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
+
+                            <div class="hidden md:flex w-36 justify-center shrink-0">
+                                <span
+                                    class="text-xs font-medium tabular-nums"
+                                    :class="aluno.matricula?.length ? 'text-foreground' : 'text-muted-foreground'"
+                                >
+                                    {{ formatarQuantidadeMatriculas(aluno.matricula) }}
+                                </span>
+                            </div>
+
+                            <div class="hidden md:block w-32 text-center text-sm font-mono text-muted-foreground tabular-nums shrink-0">
+                                {{ aluno.codigo }}
+                            </div>
+
+                            <div class="hidden md:flex w-28 justify-center shrink-0">
+                                <Badge :variant="aluno.ativo ? 'success' : 'secondary'">
+                                    {{ aluno.ativo ? 'Ativo' : 'Inativo' }}
+                                </Badge>
+                            </div>
+
+                            <!-- Menu Dropdown -->
+                            <div class="w-auto md:w-16 flex justify-end md:justify-center shrink-0" @click.stop>
+                                <Dropdown>
+                                    <template #trigger>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            aria-label="Mais ações"
+                                            title="Mais ações"
+                                            class="bg-background border-border text-foreground hover:bg-muted px-2 rounded-md transition-colors shadow-sm"
+                                        >
+                                            <MoreVertical class="w-4 h-4" />
+                                        </Button>
+                                    </template>
+                                    <template #content>
+                                        <button
+                                            @click="abrirModalEdicaoAluno(aluno)"
+                                            class="w-full flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer"
+                                        >
+                                            <UserPen class="w-4 h-4" />
+                                            Editar Aluno
+                                        </button>
+                                        <button
+                                            @click="irParaNovaMatricula(aluno)"
+                                            class="w-full flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer"
+                                        >
+                                            <CopyPlus class="w-4 h-4" />
+                                            Nova Matrícula
+                                        </button>
+                                        <hr class="my-1 border-border" />
+                                        <button
+                                            @click="abrirModalExclusao(aluno)"
+                                            class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                                        >
+                                            <Trash2 class="w-4 h-4" />
+                                            Excluir Aluno
+                                        </button>
+                                    </template>
+                                </Dropdown>
+                            </div>
                         </div>
 
-                        <div class="hidden md:flex w-36 justify-center shrink-0">
-                            <span
-                                class="text-xs font-medium tabular-nums"
-                                :class="aluno.matricula?.length ? 'text-foreground' : 'text-muted-foreground'"
-                            >
-                                {{ formatarQuantidadeMatriculas(aluno.matricula) }}
-                            </span>
-                        </div>
-
-                        <div class="hidden md:block w-32 text-center text-sm font-mono text-muted-foreground tabular-nums shrink-0">
-                            {{ aluno.codigo }}
-                        </div>
-
-                        <div class="hidden md:flex w-28 justify-center shrink-0">
-                            <Badge :variant="aluno.ativo ? 'success' : 'secondary'">
-                                {{ aluno.ativo ? 'Ativo' : 'Inativo' }}
-                            </Badge>
-                        </div>
-
-                        <!-- Menu Dropdown -->
-                        <div class="w-auto md:w-16 flex justify-end md:justify-center shrink-0" @click.stop>
-                            <Dropdown>
-                                <template #trigger>
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        aria-label="Mais ações"
-                                        title="Mais ações"
-                                        class="bg-background border-border text-foreground hover:bg-muted px-2 rounded-md transition-colors shadow-sm"
-                                    >
-                                        <MoreVertical class="w-4 h-4" />
-                                    </Button>
-                                </template>
-                                <template #content>
-                                    <button
-                                        @click="abrirModalEdicaoAluno(aluno)"
-                                        class="w-full flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer"
-                                    >
-                                        <UserPen class="w-4 h-4" />
-                                        Editar Aluno
-                                    </button>
-                                    <button
-                                        @click="irParaNovaMatricula(aluno)"
-                                        class="w-full flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer"
-                                    >
-                                        <CopyPlus class="w-4 h-4" />
-                                        Nova Matrícula
-                                    </button>
-                                    <hr class="my-1 border-border" />
-                                    <button
-                                        @click="abrirModalExclusao(aluno)"
-                                        class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
-                                    >
-                                        <Trash2 class="w-4 h-4" />
-                                        Excluir Aluno
-                                    </button>
-                                </template>
-                            </Dropdown>
-                        </div>
-                    </div>
-
-                    <!-- Sublista Expansivel -->
-                    <div
-                        class="grid transition-all duration-300 ease-in-out"
-                        :class="linhaExpandida === aluno.id ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
-                    >
-                        <div class="overflow-hidden">
+                        <!-- Sublista Expansivel montada sob demanda -->
+                        <div v-if="linhaExpandida === aluno.id">
                             <SublistaMatriculas
                                 :matriculas="aluno.matricula"
                                 @ver-detalhes="(mat) => abrirModalEdicaoMatricula(mat, aluno.id)"
@@ -388,6 +427,13 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Rodape de Paginacao -->
+                <Pagination
+                    v-model="paginaAtual"
+                    :total-items="alunosFiltrados.length"
+                    :items-per-page="ITENS_POR_PAGINA"
+                />
             </div>
         </Card>
 
