@@ -18,7 +18,6 @@
     import { usePendencias } from '@/composables/usePendencias';
 
     import Card from '@/components/ui/Card.vue';
-    import CardHeader from '@/components/ui/CardHeader.vue';
     import CardContent from '@/components/ui/CardContent.vue';
     import Button from '@/components/ui/Button.vue';
     import Avatar from '@/components/ui/Avatar.vue';
@@ -65,6 +64,7 @@
 
     // Estados da interface
     const abaAtiva = ref('faltantes');
+    const filtroPrazo = ref('todos');
     const termoPesquisa = ref('');
 
     const modalConcluirAberto = ref(false);
@@ -87,20 +87,86 @@
     );
 
     const selecionarAba = (novaAba) => {
-        abaAtiva.value = novaAba;
+        if (abaAtiva.value !== novaAba) {
+            abaAtiva.value = novaAba;
+            filtroPrazo.value = 'todos';
+        }
         if (route.query.aba !== novaAba) {
             router.replace({ query: { ...route.query, aba: novaAba } });
         }
     };
 
-    // Filtra a fila ativa pela busca
+    // Separação entre matrículas vencidas e a vencer na fila de prazos
+    const resumoPrazos = computed(() => {
+        let vencidos = 0;
+        let aVencer = 0;
+
+        listaPrazos.value.forEach(item => {
+            if (item.diasRestantes < 0) vencidos++;
+            else aVencer++;
+        });
+
+        return {
+            todos: listaPrazos.value.length,
+            vencidos,
+            aVencer
+        };
+    });
+
+    const cabecalhoFila = computed(() => {
+        if (abaAtiva.value === 'faltantes') {
+            return {
+                titulo: 'Alunos Faltantes',
+                subtitulo: 'Sem registro de presença há 14 dias ou mais',
+                total: listaFaltantes.value.length
+            };
+        }
+
+        if (abaAtiva.value === 'prazos') {
+            return {
+                titulo: 'Prazos e Vencidos',
+                subtitulo: 'Matrículas com término vencido ou previsto em até 30 dias',
+                total: listaPrazos.value.length
+            };
+        }
+
+        return {
+            titulo: 'Certificados Pendentes',
+            subtitulo: 'Alunos concluídos aguardando solicitação, emissão ou entrega',
+            total: listaCertificados.value.length
+        };
+    });
+
+    const temFiltrosAtivos = computed(() => {
+        return Boolean(
+            termoPesquisa.value.trim() ||
+            (abaAtiva.value === 'prazos' && filtroPrazo.value !== 'todos')
+        );
+    });
+
+    const limparFiltros = () => {
+        termoPesquisa.value = '';
+        filtroPrazo.value = 'todos';
+    };
+
+    // Filtra a fila ativa por subfiltro (em prazos) e busca textual
     const itensExibidos = computed(() => {
         const termo = termoPesquisa.value.toLowerCase().trim();
         let base = [];
 
-        if (abaAtiva.value === 'faltantes') base = listaFaltantes.value;
-        else if (abaAtiva.value === 'prazos') base = listaPrazos.value;
-        else if (abaAtiva.value === 'certificados') base = listaCertificados.value;
+        if (abaAtiva.value === 'faltantes') {
+            base = listaFaltantes.value;
+        } else if (abaAtiva.value === 'prazos') {
+            if (filtroPrazo.value === 'vencidos') {
+                base = listaPrazos.value.filter(item => item.diasRestantes < 0);
+            } else if (filtroPrazo.value === 'a_vencer') {
+                base = listaPrazos.value.filter(item => item.diasRestantes >= 0);
+            } else {
+                base = listaPrazos.value;
+            }
+        } else if (abaAtiva.value === 'certificados') {
+            base = listaCertificados.value;
+        }
 
         if (!termo) return base;
 
@@ -196,138 +262,210 @@
 </script>
 
 <template>
-    <div class="space-y-6">
-        <!-- Cards de Resumo (KPIs) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="w-full space-y-5 pb-12">
+        <!-- Cabeçalho Limpo da Página -->
+        <div class="space-y-1">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                Dashboard
+            </h1>
+            <p class="text-xs sm:text-sm text-muted-foreground">
+                Selecione um indicador abaixo para acompanhar as filas operacionais do dia.
+            </p>
+        </div>
+
+        <!-- Cards de Resumo (KPIs) — Seletores Principais das Filas -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <!-- Card 1: Faltantes -->
             <Card
-                class="cursor-pointer transition-all hover:shadow-md border-2"
-                :class="abaAtiva === 'faltantes' ? 'border-rose-500 bg-rose-500/10' : 'border-transparent'"
+                role="button"
+                tabindex="0"
+                :aria-pressed="abaAtiva === 'faltantes'"
+                class="cursor-pointer transition-all hover:shadow-md border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                :class="
+                    abaAtiva === 'faltantes'
+                        ? 'border-rose-500 bg-rose-500/5 shadow-sm'
+                        : 'border-border/60 hover:border-rose-500/40'
+                "
                 @click="selecionarAba('faltantes')"
+                @keydown.enter="selecionarAba('faltantes')"
+                @keydown.space.prevent="selecionarAba('faltantes')"
             >
-                <CardContent class="p-4 flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                            Faltantes (+14 dias)
+                <CardContent class="p-3.5 sm:p-4 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
+                            Faltantes (+14d)
                         </p>
-                        <p class="text-2xl font-bold text-foreground mt-1 tabular-nums">
+                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-1 tabular-nums">
                             {{ listaFaltantes.length }}
                         </p>
-                        <span class="text-xs text-rose-600 dark:text-rose-400 font-medium">
+                        <span class="hidden sm:inline text-xs text-rose-600 dark:text-rose-400 font-medium">
                             Precisam de acompanhamento
                         </span>
                     </div>
-                    <div class="p-3 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400">
-                        <AlertTriangle class="w-6 h-6" />
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 shrink-0">
+                        <AlertTriangle class="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
                 </CardContent>
             </Card>
 
-            <!-- Card 2: Reta Final -->
+            <!-- Card 2: Prazos e Vencidos -->
             <Card
-                class="cursor-pointer transition-all hover:shadow-md border-2"
-                :class="abaAtiva === 'prazos' ? 'border-amber-500 bg-amber-500/10' : 'border-transparent'"
+                role="button"
+                tabindex="0"
+                :aria-pressed="abaAtiva === 'prazos'"
+                class="cursor-pointer transition-all hover:shadow-md border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                :class="
+                    abaAtiva === 'prazos'
+                        ? 'border-amber-500 bg-amber-500/5 shadow-sm'
+                        : 'border-border/60 hover:border-amber-500/40'
+                "
                 @click="selecionarAba('prazos')"
+                @keydown.enter="selecionarAba('prazos')"
+                @keydown.space.prevent="selecionarAba('prazos')"
             >
-                <CardContent class="p-4 flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                            Reta Final (≤ 30 dias)
+                <CardContent class="p-3.5 sm:p-4 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
+                            Prazos e Vencidos
                         </p>
-                        <p class="text-2xl font-bold text-foreground mt-1 tabular-nums">
+                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-1 tabular-nums">
                             {{ listaPrazos.length }}
                         </p>
-                        <span class="text-xs text-amber-600 dark:text-amber-400 font-medium">
-                            Previsão de término
+                        <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium tabular-nums">
+                            <span
+                                v-if="resumoPrazos.vencidos > 0"
+                                class="text-rose-600 dark:text-rose-400"
+                            >
+                                {{ resumoPrazos.vencidos }} {{ resumoPrazos.vencidos === 1 ? 'vencido' : 'vencidos' }}
+                            </span>
+                            <span v-if="resumoPrazos.vencidos > 0" class="text-muted-foreground">·</span>
+                            <span class="text-amber-600 dark:text-amber-400">
+                                {{ resumoPrazos.aVencer }} a vencer
+                            </span>
                         </span>
                     </div>
-                    <div class="p-3 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                        <Clock class="w-6 h-6" />
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">
+                        <Clock class="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
                 </CardContent>
             </Card>
 
             <!-- Card 3: Certificados -->
             <Card
-                class="cursor-pointer transition-all hover:shadow-md border-2"
-                :class="abaAtiva === 'certificados' ? 'border-indigo-500 bg-indigo-500/10' : 'border-transparent'"
+                role="button"
+                tabindex="0"
+                :aria-pressed="abaAtiva === 'certificados'"
+                class="cursor-pointer transition-all hover:shadow-md border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                :class="
+                    abaAtiva === 'certificados'
+                        ? 'border-indigo-500 bg-indigo-500/5 shadow-sm'
+                        : 'border-border/60 hover:border-indigo-500/40'
+                "
                 @click="selecionarAba('certificados')"
+                @keydown.enter="selecionarAba('certificados')"
+                @keydown.space.prevent="selecionarAba('certificados')"
             >
-                <CardContent class="p-4 flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                            Certificados Pendentes
+                <CardContent class="p-3.5 sm:p-4 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
+                            Certificados
                         </p>
-                        <p class="text-2xl font-bold text-foreground mt-1 tabular-nums">
+                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-1 tabular-nums">
                             {{ listaCertificados.length }}
                         </p>
-                        <span class="text-xs text-indigo-600 dark:text-indigo-400 font-medium">
+                        <span class="hidden sm:inline text-xs text-indigo-600 dark:text-indigo-400 font-medium">
                             Aguardando emissão/entrega
                         </span>
                     </div>
-                    <div class="p-3 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
-                        <Award class="w-6 h-6" />
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 shrink-0">
+                        <Award class="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
                 </CardContent>
             </Card>
 
-            <!-- Card 4: Total Ativos -->
-            <Card class="border-2 border-transparent">
-                <CardContent class="p-4 flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <!-- Card 4: Total Ativos (Informativo) -->
+            <Card class="border-2 border-border/60">
+                <CardContent class="p-3.5 sm:p-4 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Matrículas Ativas
                         </p>
-                        <p class="text-2xl font-bold text-foreground mt-1 tabular-nums">
+                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-1 tabular-nums">
                             {{ totalCursando }}
                         </p>
-                        <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                        <span class="hidden sm:inline text-xs text-emerald-600 dark:text-emerald-400 font-medium">
                             Alunos cursando atualmente
                         </span>
                     </div>
-                    <div class="p-3 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                        <Users class="w-6 h-6" />
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <Users class="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
                 </CardContent>
             </Card>
         </div>
 
         <!-- Painel da Fila Selecionada -->
-        <Card class="min-h-[60dvh] flex flex-col">
-            <CardHeader class="p-4 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div class="flex flex-wrap items-center gap-2">
-                    <Button
-                        size="sm"
-                        :variant="abaAtiva === 'faltantes' ? 'default' : 'outline'"
-                        @click="selecionarAba('faltantes')"
-                    >
-                        Faltantes ({{ listaFaltantes.length }})
-                    </Button>
-                    <Button
-                        size="sm"
-                        :variant="abaAtiva === 'prazos' ? 'default' : 'outline'"
-                        @click="selecionarAba('prazos')"
-                    >
-                        Reta Final ({{ listaPrazos.length }})
-                    </Button>
-                    <Button
-                        size="sm"
-                        :variant="abaAtiva === 'certificados' ? 'default' : 'outline'"
-                        @click="selecionarAba('certificados')"
-                    >
-                        Certificados ({{ listaCertificados.length }})
-                    </Button>
+        <Card class="min-h-[60dvh] flex flex-col overflow-hidden">
+            <!-- Barra Contextual da Fila Ativa -->
+            <div class="p-4 border-b border-border flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-base font-bold text-foreground truncate">
+                                {{ cabecalhoFila.titulo }}
+                            </h2>
+                            <span class="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums">
+                                {{ cabecalhoFila.total }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-muted-foreground mt-0.5">
+                            {{ cabecalhoFila.subtitulo }}
+                        </p>
+                    </div>
                 </div>
 
-                <div class="relative w-full md:w-72">
-                    <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                        v-model="termoPesquisa"
-                        placeholder="Filtrar por aluno ou curso..."
-                        class="pl-9 h-9 text-sm"
-                    />
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+                    <!-- Subfiltros Exclusivos da Fila de Prazos (Vencidos vs A Vencer) -->
+                    <div
+                        v-if="abaAtiva === 'prazos'"
+                        class="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0"
+                    >
+                        <Button
+                            size="sm"
+                            class="h-9 px-3 text-xs whitespace-nowrap shrink-0 tabular-nums"
+                            :variant="filtroPrazo === 'todos' ? 'default' : 'outline'"
+                            @click="filtroPrazo = 'todos'"
+                        >
+                            Todos ({{ resumoPrazos.todos }})
+                        </Button>
+                        <Button
+                            size="sm"
+                            class="h-9 px-3 text-xs whitespace-nowrap shrink-0 tabular-nums"
+                            :variant="filtroPrazo === 'vencidos' ? 'default' : 'outline'"
+                            @click="filtroPrazo = 'vencidos'"
+                        >
+                            Vencidos ({{ resumoPrazos.vencidos }})
+                        </Button>
+                        <Button
+                            size="sm"
+                            class="h-9 px-3 text-xs whitespace-nowrap shrink-0 tabular-nums"
+                            :variant="filtroPrazo === 'a_vencer' ? 'default' : 'outline'"
+                            @click="filtroPrazo = 'a_vencer'"
+                        >
+                            A vencer ({{ resumoPrazos.aVencer }})
+                        </Button>
+                    </div>
+
+                    <div class="relative w-full sm:w-64">
+                        <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                        <Input
+                            v-model="termoPesquisa"
+                            placeholder="Filtrar por aluno ou curso..."
+                            class="pl-9 h-9 text-sm"
+                        />
+                    </div>
                 </div>
-            </CardHeader>
+            </div>
 
             <!-- Barra compacta de Meta Diária de Contatos (Exclusiva Secretaria na aba Faltantes) -->
             <div
@@ -380,12 +518,31 @@
                 </div>
             </div>
 
-            <div v-if="carregando" class="p-12 text-center text-muted-foreground">
+            <div v-if="carregando" class="flex-1 flex items-center justify-center p-12 text-sm text-muted-foreground">
                 Carregando pendências da secretaria...
             </div>
 
-            <div v-else-if="itensExibidos.length === 0" class="p-12 text-center text-muted-foreground">
-                Nenhuma pendência encontrada nesta categoria.
+            <div
+                v-else-if="itensExibidos.length === 0"
+                class="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-2 text-muted-foreground"
+            >
+                <p class="text-sm font-medium text-foreground">
+                    {{
+                        temFiltrosAtivos
+                            ? 'Nenhuma pendência encontrada para os filtros aplicados.'
+                            : 'Nenhuma pendência encontrada nesta categoria.'
+                    }}
+                </p>
+                <Button
+                    v-if="temFiltrosAtivos"
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    class="mt-1 h-8 text-xs"
+                    @click="limparFiltros"
+                >
+                    Limpar filtros
+                </Button>
             </div>
 
             <CardContent v-else class="p-0 flex-1">

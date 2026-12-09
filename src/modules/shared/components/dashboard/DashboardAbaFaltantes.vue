@@ -22,6 +22,12 @@
     });
 
     const emit = defineEmits(['abrir-contato', 'editar-aluno']);
+
+    const formatarTempoAusencia = (dias) => {
+        if (typeof dias !== 'number' || Number.isNaN(dias)) return null;
+        if (dias <= 0) return 'Hoje';
+        return dias === 1 ? 'Há 1 dia' : `Há ${dias} dias`;
+    };
 </script>
 
 <template>
@@ -38,7 +44,7 @@
             <TableRow v-for="item in itens" :key="item.id">
                 <TableCell class="pl-4 py-3">
                     <div class="flex items-center gap-3">
-                        <Avatar :name="item.aluno?.nome" />
+                        <Avatar :name="item.aluno?.nome" class="shrink-0" />
                         <div class="flex flex-col min-w-0">
                             <span class="font-bold text-foreground truncate">
                                 {{ formatarNome(item.aluno?.nome) }}
@@ -46,17 +52,27 @@
                             <span class="text-xs text-muted-foreground truncate">
                                 {{ item.curso?.nome }}
                             </span>
+                            <span
+                                v-if="formatarTempoAusencia(item.diasAusente)"
+                                class="sm:hidden text-[11px] font-medium text-rose-600 dark:text-rose-400 mt-0.5 tabular-nums"
+                            >
+                                {{ formatarTempoAusencia(item.diasAusente) }} sem vir
+                            </span>
                         </div>
                     </div>
                 </TableCell>
 
                 <TableCell class="text-center hidden sm:table-cell">
-                    <div class="flex flex-col items-center">
-                        <Tooltip :content="`Há ${item.diasAusente} dias sem vir`" position="top">
-                            <span class="text-xs text-muted-foreground cursor-help tabular-nums">
-                                {{ item.ultimaPresenca ? formatarDataBR(item.ultimaPresenca) : '---' }}
-                            </span>
-                        </Tooltip>
+                    <div class="flex flex-col items-center gap-0.5 tabular-nums">
+                        <span class="text-xs font-medium text-foreground">
+                            {{ item.ultimaPresenca ? formatarDataBR(item.ultimaPresenca) : 'Sem registro' }}
+                        </span>
+                        <span
+                            v-if="formatarTempoAusencia(item.diasAusente)"
+                            class="text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                        >
+                            {{ formatarTempoAusencia(item.diasAusente) }}
+                        </span>
                     </div>
                 </TableCell>
 
@@ -101,25 +117,34 @@
 
                 <TableCell class="pr-4 py-2 text-end">
                     <div class="flex items-center justify-end gap-2">
-                        <Tooltip :content="item.ultimoContato ? 'Novo Contato' : 'Registrar Contato'" position="top">
+                        <Tooltip :content="item.ultimoContato ? 'Novo contato' : 'Registrar contato'" position="top">
                             <Button
                                 size="sm"
-                                :variant="item.statusContato === 'aguardando' ? 'outline' : 'default'"
+                                variant="outline"
+                                :aria-label="item.ultimoContato ? 'Registrar novo contato' : 'Registrar contato'"
+                                class="px-2.5 transition-colors"
+                                :class="
+                                    item.statusContato === 'aguardando'
+                                        ? 'bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted'
+                                        : 'border-primary/30 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary'
+                                "
                                 @click="emit('abrir-contato', item)"
                             >
                                 <PhoneCall class="w-3.5 h-3.5" />
                             </Button>
                         </Tooltip>
 
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            class="px-2.5 bg-background border-border text-foreground hover:bg-muted"
-                            @click="emit('editar-aluno', item)"
-                            title="Editar dados do aluno"
-                        >
-                            <Edit class="w-4 h-4" />
-                        </Button>
+                        <Tooltip content="Editar dados do aluno" position="top">
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                aria-label="Editar dados do aluno"
+                                class="px-2.5 bg-background border-border text-foreground hover:bg-muted"
+                                @click="emit('editar-aluno', item)"
+                            >
+                                <Edit class="w-4 h-4" />
+                            </Button>
+                        </Tooltip>
                     </div>
                 </TableCell>
             </TableRow>

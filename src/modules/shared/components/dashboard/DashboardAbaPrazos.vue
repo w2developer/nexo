@@ -6,6 +6,7 @@
     import Button from '@/components/ui/Button.vue';
     import Badge from '@/components/ui/Badge.vue';
     import Avatar from '@/components/ui/Avatar.vue';
+    import Tooltip from '@/components/ui/Tooltip.vue';
     import Table from '@/components/ui/Table.vue';
     import TableHeader from '@/components/ui/TableHeader.vue';
     import TableHead from '@/components/ui/TableHead.vue';
@@ -37,7 +38,7 @@
             <TableRow v-for="item in itens" :key="item.id">
                 <TableCell class="pl-4 py-3">
                     <div class="flex items-center gap-3">
-                        <Avatar :name="item.aluno?.nome" />
+                        <Avatar :name="item.aluno?.nome" class="shrink-0" />
                         <div class="flex flex-col min-w-0">
                             <span class="font-bold text-foreground truncate">
                                 {{ formatarNome(item.aluno?.nome) }}
@@ -45,11 +46,28 @@
                             <span class="text-xs text-muted-foreground truncate">
                                 {{ item.curso?.nome }}
                             </span>
+                            <span
+                                class="sm:hidden text-[11px] mt-0.5 tabular-nums"
+                                :class="
+                                    item.diasRestantes < 0
+                                        ? 'font-medium text-rose-600 dark:text-rose-400'
+                                        : 'text-muted-foreground'
+                                "
+                            >
+                                Término: {{ formatarDataBR(item.data_fim) }}
+                            </span>
                         </div>
                     </div>
                 </TableCell>
 
-                <TableCell class="text-center hidden sm:table-cell text-sm text-muted-foreground tabular-nums">
+                <TableCell
+                    class="text-center hidden sm:table-cell text-sm tabular-nums"
+                    :class="
+                        item.diasRestantes < 0
+                            ? 'font-medium text-rose-600 dark:text-rose-400'
+                            : 'text-muted-foreground'
+                    "
+                >
                     {{ formatarDataBR(item.data_fim) }}
                 </TableCell>
 
@@ -81,25 +99,30 @@
 
                 <TableCell class="pr-4 py-2 text-end">
                     <div class="flex items-center justify-end gap-2">
-                        <Button
-                            size="sm"
-                            variant="default"
-                            class="bg-emerald-600 hover:bg-emerald-700 text-white"
-                            @click="emit('concluir', item)"
-                        >
-                            <CheckCircle2 class="w-3.5 h-3.5 sm:mr-1.5" />
-                            <span class="hidden sm:inline">Concluir</span>
-                        </Button>
+                        <Tooltip content="Concluir matrícula" position="top">
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                aria-label="Concluir matrícula"
+                                class="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-colors"
+                                @click="emit('concluir', item)"
+                            >
+                                <CheckCircle2 class="w-3.5 h-3.5 sm:mr-1.5" />
+                                <span class="hidden sm:inline">Concluir</span>
+                            </Button>
+                        </Tooltip>
 
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            class="px-2.5 bg-background border-border text-foreground hover:bg-muted"
-                            @click="emit('editar-aluno', item)"
-                            title="Prorrogar prazo ou editar matrícula"
-                        >
-                            <Calendar class="w-4 h-4" />
-                        </Button>
+                        <Tooltip content="Prorrogar prazo ou editar matrícula" position="top">
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                aria-label="Prorrogar prazo ou editar matrícula"
+                                class="px-2.5 bg-background border-border text-foreground hover:bg-muted"
+                                @click="emit('editar-aluno', item)"
+                            >
+                                <Calendar class="w-4 h-4" />
+                            </Button>
+                        </Tooltip>
                     </div>
                 </TableCell>
             </TableRow>
