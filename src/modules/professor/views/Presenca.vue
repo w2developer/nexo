@@ -28,6 +28,7 @@
         getUltimaPresenca
     } from '@/utils/dateHelpers';
     import { formatarNome } from '@/utils/formatters';
+    import { usePreferencias } from '@/composables/usePreferencias';
     import { toast } from '@/composables/useToast';
 
     import Avatar from '@/components/ui/Avatar.vue';
@@ -37,7 +38,6 @@
     import Dropdown from '@/components/ui/Dropdown.vue';
     import Input from '@/components/ui/Input.vue';
     import Select from '@/components/ui/Select.vue';
-    import Switch from '@/components/ui/Switch.vue';
     import Table from '@/components/ui/Table.vue';
     import TableHeader from '@/components/ui/TableHeader.vue';
     import TableHead from '@/components/ui/TableHead.vue';
@@ -49,21 +49,8 @@
     import ModalConcluirAluno from '../components/ModalConcluirAluno.vue';
     import ModalExcluirAluno from '@/modules/shared/components/ModalExcluirAluno.vue';
 
-    // Transicao temporaria: serao substituidos por usePreferencias() e formatarNome() global
-    const STORAGE_KEY_REORGANIZAR = 'presenca_reorganizar_lista';
-    const STORAGE_KEY_NOMES_MAIUSCULOS = 'presenca_nomes_maiusculos';
-
-    const obterPreferenciaBooleana = (chave, padrao) => {
-        try {
-            const valorSalvo = localStorage.getItem(chave);
-            if (valorSalvo === null) return padrao;
-            return valorSalvo === 'true';
-        } catch {
-            return padrao;
-        }
-    };
-
     const router = useRouter();
+    const { reorganizarListaPresenca } = usePreferencias();
 
     const irParaNovaMatricula = (item) => {
         router.push(`/professor/nova-matricula/${item.aluno_id}`);
@@ -78,10 +65,6 @@
     const erroAlunos = ref(false);
     const presencasConfirmadas = ref([]);
 
-    // Preferencias locais temporarias (migracao prevista para Preferencias de Usuarios)
-    const reorganizarLista = ref(obterPreferenciaBooleana(STORAGE_KEY_REORGANIZAR, true));
-    const nomesMaiusculos = ref(obterPreferenciaBooleana(STORAGE_KEY_NOMES_MAIUSCULOS, false));
-
     const termoPesquisa = ref('');
     const infoAtual = getHoraETurnoAtual();
     const turnoSelecionado = ref(infoAtual.turno);
@@ -95,22 +78,6 @@
 
     const modalLimparContatoAberto = ref(false);
     const matriculaParaLimparContato = ref(null);
-
-    watch(reorganizarLista, (novoValor) => {
-        try {
-            localStorage.setItem(STORAGE_KEY_REORGANIZAR, String(novoValor));
-        } catch (err) {
-            console.error('Erro ao salvar preferência de reorganização:', err);
-        }
-    });
-
-    watch(nomesMaiusculos, (novoValor) => {
-        try {
-            localStorage.setItem(STORAGE_KEY_NOMES_MAIUSCULOS, String(novoValor));
-        } catch (err) {
-            console.error('Erro ao salvar preferência de nomes em maiúsculo:', err);
-        }
-    });
 
     const abrirModalConcluir = (item) => {
         matriculaSelecionada.value = item;
@@ -273,7 +240,7 @@
         });
 
         return filtrados.slice().sort((a, b) => {
-            if (reorganizarLista.value) {
+            if (reorganizarListaPresenca.value) {
                 const aConfirmado = presencasConfirmadas.value.includes(a.id);
                 const bConfirmado = presencasConfirmadas.value.includes(b.id);
 
@@ -414,8 +381,8 @@
                 </div>
             </div>
 
-            <!-- Faixa de Resumo do Filtro + Bloco Temporario de Preferencias -->
-            <div class="px-4 py-2.5 border-b border-border bg-muted/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <!-- Faixa de Resumo do Filtro -->
+            <div class="px-4 py-2.5 border-b border-border bg-muted/25 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <span class="tabular-nums">
                         Exibindo <strong class="text-foreground">{{ alunosListagem.length }}</strong>
@@ -434,31 +401,6 @@
                         <RotateCcw class="w-3 h-3 mr-1" />
                         Horário atual
                     </Button>
-                </div>
-
-                <!-- Bloco isolado: sera removido na Etapa 4 de Preferencias de Usuarios -->
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <div class="flex items-center gap-2">
-                        <label
-                            for="switch-nomes-maiusculos"
-                            class="text-xs font-medium text-muted-foreground cursor-pointer select-none"
-                        >
-                            Nomes em maiúsculo
-                        </label>
-                        <Switch id="switch-nomes-maiusculos" v-model="nomesMaiusculos" />
-                    </div>
-
-                    <span class="hidden sm:block h-3.5 w-px bg-border" aria-hidden="true" />
-
-                    <div class="flex items-center gap-2">
-                        <label
-                            for="switch-reorganizar"
-                            class="text-xs font-medium text-muted-foreground cursor-pointer select-none"
-                        >
-                            Reorganizar lista
-                        </label>
-                        <Switch id="switch-reorganizar" v-model="reorganizarLista" />
-                    </div>
                 </div>
             </div>
 
@@ -517,10 +459,7 @@
                                                 class="presenca-avatar transition-shadow duration-200 shrink-0"
                                             />
                                             <div class="flex flex-col min-w-0">
-                                                <span
-                                                    class="presenca-nome font-semibold text-sm text-foreground leading-snug transition-colors duration-200"
-                                                    :class="{ uppercase: nomesMaiusculos }"
-                                                >
+                                                <span class="presenca-nome font-semibold text-sm text-foreground leading-snug transition-colors duration-200">
                                                     {{ formatarNome(item.aluno?.nome) }}
                                                 </span>
                                                 <span class="text-xs text-muted-foreground leading-snug sm:truncate sm:max-w-[300px]">
@@ -658,7 +597,7 @@
         >
             <div class="space-y-4 text-sm text-foreground">
                 <p>
-                    O aluno <strong :class="{ uppercase: nomesMaiusculos }">{{ formatarNome(matriculaParaLimparContato?.aluno?.nome) }}</strong>
+                    O aluno <strong>{{ formatarNome(matriculaParaLimparContato?.aluno?.nome) }}</strong>
                     possui registros de contato por ausência.
                 </p>
                 <p>

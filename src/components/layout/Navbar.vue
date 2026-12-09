@@ -17,12 +17,14 @@
     import Breadcrumb from '../ui/Breadcrumb.vue';
     import Switch from '@/components/ui/Switch.vue';
     import { useTheme } from '@/composables/useTheme';
+    import { usePreferencias } from '@/composables/usePreferencias';
 
     import { usePendencias } from '@/composables/usePendencias';
     import { useRealtime } from '@/composables/useRealtime';
 
     const { iniciarConexaoGlobal, desconectarGlobal } = useRealtime();
     const { isDark } = useTheme();
+    const { limparPreferencias } = usePreferencias();
     const {
         listaFaltantes,
         faltantesAcaoImediata,
@@ -41,7 +43,8 @@
     const nomeUsuario = ref('Usuário');
     const cargoUsuario = ref('');
 
-    // Sino de notificacoes exclusivo da Secretaria
+    // Controle de elementos especificos por perfil
+    const ehAluno = computed(() => tipoUsuario.value === 'aluno');
     const ehSecretaria = computed(() => tipoUsuario.value === 'secretaria');
 
     const breadcrumbItems = computed(() => {
@@ -218,6 +221,7 @@
         sessionStorage.removeItem('resumo_turno_secretaria_visto');
         sessionStorage.removeItem('faixa_pendencias_secretaria_oculta');
 
+        limparPreferencias();
         limparDadosGlobais();
         desconectarGlobal();
 
@@ -235,7 +239,8 @@
         </div>
 
         <div class="flex items-center gap-2 sm:gap-4">
-            <div class="flex items-center gap-2">
+            <!-- Switch de tema na barra superior mantido apenas para alunos -->
+            <div v-if="ehAluno" class="flex items-center gap-2">
                 <Sun class="w-4 h-4 text-muted-foreground" />
                 <Switch id="toggle-tema" v-model="isDark" variant="violet" />
                 <Moon class="w-4 h-4 text-muted-foreground" />

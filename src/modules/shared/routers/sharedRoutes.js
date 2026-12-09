@@ -3,19 +3,19 @@
 export default [
     {
         path: 'alunos',
-        component: () => import('@/modules/shared/views/ControleAlunos.vue'),
+        component: () => import('@/modules/shared/views/ControleAlunos.vue')
     },
     {
         path: 'concluidos',
-        component: () => import('@/modules/shared/views/ControleConcluidos.vue'),
+        component: () => import('@/modules/shared/views/ControleConcluidos.vue')
     },
     {
         path: 'rematricula',
-        component: () => import('@/modules/shared/views/ControleRematricula.vue'),
+        component: () => import('@/modules/shared/views/ControleRematricula.vue')
     },
     {
         path: 'editar-aluno/:id',
-        component: () => import('@/modules/shared/views/EditarAluno.vue'),
+        component: () => import('@/modules/shared/views/EditarAluno.vue')
     },
     {
         path: 'horarios/:id',
@@ -33,5 +33,9 @@ export default [
     {
         path: 'cadastrar-aluno',
         component: () => import('@/modules/shared/views/CadastrarAluno.vue')
+    },
+    {
+        path: 'preferencias',
+        component: () => import('@/modules/shared/views/Preferencias.vue')
     }
-]
+];

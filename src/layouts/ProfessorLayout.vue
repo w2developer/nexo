@@ -7,13 +7,15 @@
         RefreshCw,
         LayoutDashboard,
         FolderCog,
-        ClipboardCheck
+        ClipboardCheck,
+        Settings
     } from '@lucide/vue';
     import { computed, onMounted, onUnmounted } from 'vue';
 
     import { sincronizarRealtimeAuth } from '@/lib/supabase';
     import { useChat } from '@/composables/useChat';
     import { useSolicitacoesAtividades } from '@/composables/useSolicitacoesAtividades';
+    import { usePreferencias } from '@/composables/usePreferencias';
     import ChatWidget from '@/components/chat/ChatWidget.vue';
 
     import AppLayout from '@/components/layout/AppLayout.vue';
@@ -21,6 +23,7 @@
     import Navbar from '@/components/layout/Navbar.vue';
 
     const { initChat } = useChat();
+    const { carregarPreferencias } = usePreferencias();
     const {
         totalSolicitacoesPendentes,
         iniciarMonitoramentoSolicitacoes,
@@ -89,6 +92,16 @@
                     icon: FolderCog
                 }
             ]
+        },
+        {
+            group: 'Sistema',
+            items: [
+                {
+                    title: 'Preferências',
+                    to: '/professor/preferencias',
+                    icon: Settings
+                }
+            ]
         }
     ]);
 
@@ -98,6 +111,7 @@
 
             if (token) {
                 sincronizarRealtimeAuth();
+                carregarPreferencias();
                 iniciarMonitoramentoSolicitacoes();
 
                 const payload = JSON.parse(atob(token.split('.')[1]));

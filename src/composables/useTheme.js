@@ -1,49 +1,81 @@
-import { ref, watch, onMounted } from 'vue';
+import { ref, watch, onMounted, getCurrentInstance } from 'vue';
+
+const STORAGE_KEY_TEMA = 'w2_tema';
 
 // Estado global compartilhado
 const isDark = ref(false);
 let inicializado = false;
+let atualizacaoInterna = false;
+
+const aplicarClasseHtml = (escuro) => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.classList.toggle('dark', Boolean(escuro));
+};
+
+const lerTemaLocal = () => {
+    if (typeof window === 'undefined') return 'light';
+    try {
+        return localStorage.getItem(STORAGE_KEY_TEMA) === 'dark' ? 'dark' : 'light';
+    } catch {
+        return 'light';
+    }
+};
+
+const salvarTemaLocal = (escuro) => {
+    if (typeof window === 'undefined') return;
+    try {
+        localStorage.setItem(STORAGE_KEY_TEMA, escuro ? 'dark' : 'light');
+    } catch (err) {
+        console.error('Erro ao salvar tema local:', err);
+    }
+};
+
+// Aplica o tema apenas na interface sem sobrescrever o w2_tema (usado por usePreferencias)
+export const definirTemaVisual = (escuro) => {
+    inicializado = true;
+    atualizacaoInterna = true;
+    isDark.value = Boolean(escuro);
+    aplicarClasseHtml(isDark.value);
+    atualizacaoInterna = false;
+};
+
+// Restaura o tema local salvo (padrao claro) ao sair da conta da equipe
+export const reaplicarTemaLocal = () => {
+    if (typeof window === 'undefined') return;
+    const temaSalvo = lerTemaLocal();
+    definirTemaVisual(temaSalvo === 'dark');
+};
+
+// Inicializa com o tema local salvo (padrao claro, sem seguir tema do sistema)
+export const initTheme = () => {
+    if (inicializado || typeof window === 'undefined') return;
+    const temaSalvo = lerTemaLocal();
+    definirTemaVisual(temaSalvo === 'dark');
+};
+
+// Observa mudancas diretas em isDark (Login e Navbar do aluno)
+watch(
+    isDark,
+    (novoValor) => {
+        aplicarClasseHtml(novoValor);
+        if (!atualizacaoInterna) {
+            salvarTemaLocal(novoValor);
+        }
+    },
+    { flush: 'sync' }
+);
 
 export function useTheme() {
-    // Aplica a classe .dark na tag <html> e salva preferência
-    const aplicarTema = (escuro) => {
-        if (typeof document === 'undefined') return;
-        const html = document.documentElement;
-
-        if (escuro) {
-            html.classList.add('dark');
-            localStorage.setItem('w2_tema', 'dark');
-        } else {
-            html.classList.remove('dark');
-            localStorage.setItem('w2_tema', 'light');
-        }
-    };
-
-    // Observa mudanças vindas do v-model do Switch
-    watch(isDark, (novoValor) => {
-        aplicarTema(novoValor);
-    });
-
-    // Carrega o tema salvo ou do sistema operacional
-    const initTheme = () => {
-        if (inicializado || typeof window === 'undefined') return;
-        inicializado = true;
-
-        const temaSalvo = localStorage.getItem('w2_tema');
-        if (temaSalvo) {
-            isDark.value = temaSalvo === 'dark';
-        } else {
-            isDark.value = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        }
-        aplicarTema(isDark.value);
-    };
-
-    onMounted(() => {
-        initTheme();
-    });
+    if (getCurrentInstance()) {
+        onMounted(() => {
+            initTheme();
+        });
+    }
 
     return {
         isDark,
-        initTheme
+        initTheme,
+        definirTemaVisual,
+        reaplicarTemaLocal
     };
 }

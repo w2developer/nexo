@@ -14,6 +14,7 @@
         RotateCcw
     } from '@lucide/vue';
     import { toast } from '@/composables/useToast';
+    import { formatarNome } from '@/utils/formatters';
 
     import Card from '@/components/ui/Card.vue';
     import Button from '@/components/ui/Button.vue';
@@ -23,7 +24,6 @@
     import Modal from '@/components/ui/Modal.vue';
     import Avatar from '@/components/ui/Avatar.vue';
 
-    const PREPOSICOES_NOME = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
     const PRAZO_REVERSAO_MS = 7 * 24 * 60 * 60 * 1000;
 
     const abaAtiva = ref('pendentes');
@@ -104,22 +104,6 @@
         termoPesquisa.value = '';
         filtroCurso.value = 'todos';
         filtroStatusHistorico.value = 'todos';
-    };
-
-    const formatarNome = (nome) => {
-        if (!nome) return '';
-
-        return nome
-            .trim()
-            .toLowerCase()
-            .split(/\s+/)
-            .map((palavra, index) => {
-                if (index > 0 && PREPOSICOES_NOME.has(palavra)) {
-                    return palavra;
-                }
-                return palavra.charAt(0).toUpperCase() + palavra.slice(1);
-            })
-            .join(' ');
     };
 
     const correspondeAosFiltros = (item) => {
@@ -345,7 +329,7 @@
             const pontosCreditados = data?.pontos_ganhos ?? calcularPontosPrevistos(item);
             toast.success(
                 'Atividade confirmada',
-                `${formatarNome(item.aluno?.nome) || 'Aluno'} recebeu +${pontosCreditados} pts.`
+                `${formatarNome(item.aluno?.nome, { fallback: 'Aluno' })} recebeu +${pontosCreditados} pts.`
             );
 
             await carregarRegistros(true);
@@ -380,7 +364,7 @@
 
             toast.success(
                 'Solicitação recusada',
-                `A atividade de ${formatarNome(solicitacaoParaRecusar.value.aluno?.nome) || 'aluno'} foi marcada para ajuste.`
+                `A atividade de ${formatarNome(solicitacaoParaRecusar.value.aluno?.nome, { fallback: 'aluno' })} foi marcada para ajuste.`
             );
 
             modalRecusaAberto.value = false;
@@ -415,7 +399,7 @@
 
             if (error) throw error;
 
-            const nomeAluno = formatarNome(registroParaReverter.value.aluno?.nome) || 'Aluno';
+            const nomeAluno = formatarNome(registroParaReverter.value.aluno?.nome, { fallback: 'Aluno' });
             const pontosEstornados = Number(data?.pontos_estornados) || 0;
 
             if (data?.acao === 'retornada_pendente') {
@@ -598,7 +582,7 @@
                                 />
                                 <div class="min-w-0">
                                     <p class="font-semibold text-sm text-foreground leading-snug truncate">
-                                        {{ formatarNome(item.aluno?.nome) || 'Aluno não identificado' }}
+                                        {{ formatarNome(item.aluno?.nome, { fallback: 'Aluno não identificado' }) }}
                                     </p>
                                     <div class="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
                                         <span v-if="item.aluno?.codigo" class="font-mono">
@@ -736,7 +720,7 @@
                                 />
                                 <div class="min-w-0">
                                     <p class="font-semibold text-sm text-foreground leading-snug truncate">
-                                        {{ formatarNome(item.aluno?.nome) || 'Aluno não identificado' }}
+                                        {{ formatarNome(item.aluno?.nome, { fallback: 'Aluno não identificado' }) }}
                                     </p>
                                     <p v-if="item.aluno?.codigo" class="text-xs font-mono text-muted-foreground mt-0.5">
                                         #{{ item.aluno.codigo }}
@@ -792,7 +776,7 @@
                             <!-- Coluna 4: Professor Validador, Metodo e Data -->
                             <div class="lg:w-44 flex flex-row lg:flex-col items-center lg:items-end justify-between gap-1 text-xs text-muted-foreground shrink-0">
                                 <span class="font-medium text-foreground truncate max-w-full">
-                                    {{ formatarNome(item.validador?.nome) || '---' }}
+                                    {{ formatarNome(item.validador?.nome, { ignorarPreferencia: true, fallback: '---' }) }}
                                 </span>
                                 <div class="flex items-center gap-1.5 text-[11px]">
                                     <KeyRound
@@ -848,7 +832,7 @@
             <div v-if="solicitacaoParaRecusar" class="space-y-4 p-1">
                 <p class="text-sm text-muted-foreground">
                     Recusar a atividade <strong class="text-foreground">{{ solicitacaoParaRecusar.atividade?.nome }}</strong>
-                    enviada por <strong class="text-foreground">{{ formatarNome(solicitacaoParaRecusar.aluno?.nome) }}</strong>?
+                    enviada por <strong class="text-foreground">{{ formatarNome(solicitacaoParaRecusar.aluno?.nome, { fallback: 'Aluno não identificado' }) }}</strong>?
                     O aluno poderá ajustar e solicitar novamente.
                 </p>
 
@@ -885,7 +869,7 @@
                 <template v-if="registroParaReverter.solicitada_em">
                     <p>
                         A solicitação de
-                        <strong class="text-foreground">{{ formatarNome(registroParaReverter.aluno?.nome) }}</strong>
+                        <strong class="text-foreground">{{ formatarNome(registroParaReverter.aluno?.nome, { fallback: 'Aluno não identificado' }) }}</strong>
                         para
                         <strong class="text-foreground">{{ registroParaReverter.atividade?.nome }}</strong>
                         voltará para a aba <strong class="text-foreground">Pendentes</strong>.
@@ -901,7 +885,7 @@
                 <template v-else>
                     <p>
                         Esta conclusão presencial de
-                        <strong class="text-foreground">{{ formatarNome(registroParaReverter.aluno?.nome) }}</strong>
+                        <strong class="text-foreground">{{ formatarNome(registroParaReverter.aluno?.nome, { fallback: 'Aluno não identificado' }) }}</strong>
                         em
                         <strong class="text-foreground">{{ registroParaReverter.atividade?.nome }}</strong>
                         será removida do histórico.

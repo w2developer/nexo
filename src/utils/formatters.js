@@ -1,9 +1,23 @@
-// Capitaliza as primeiras letras do nome
-export const formatarNome = (nome) => {
-    if (!nome) return 'Nome não encontrado';
-    return nome
+import { preferencias } from '@/composables/usePreferencias';
+
+// Formata o nome respeitando a preferência global de nomes em maiúsculo
+export const formatarNome = (nome, opcoes = {}) => {
+    const {
+        ignorarPreferencia = false,
+        fallback = 'Nome não encontrado'
+    } = opcoes;
+
+    if (!nome || !String(nome).trim()) return fallback;
+
+    const textoLimpo = String(nome).trim();
+
+    if (!ignorarPreferencia && preferencias.value?.nomes_maiusculos) {
+        return textoLimpo.toUpperCase();
+    }
+
+    return textoLimpo
         .toLowerCase()
-        .split(' ')
+        .split(/\s+/)
         .map(palavra => palavra.charAt(0).toUpperCase() + palavra.slice(1))
         .join(' ');
 };

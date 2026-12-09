@@ -10,13 +10,15 @@
         PhoneCall,
         ArrowRight,
         CheckCircle2,
-        X
+        X,
+        Settings
     } from '@lucide/vue';
     import { ref, computed, onMounted } from 'vue';
     import { useRouter, useRoute } from 'vue-router';
     import { sincronizarRealtimeAuth } from '@/lib/supabase';
     import { usePendencias } from '@/composables/usePendencias';
     import { useChat } from '@/composables/useChat';
+    import { usePreferencias } from '@/composables/usePreferencias';
     import ChatWidget from '@/components/chat/ChatWidget.vue';
 
     import AppLayout from '@/components/layout/AppLayout.vue';
@@ -44,6 +46,7 @@
     } = usePendencias();
 
     const { initChat } = useChat();
+    const { carregarPreferencias } = usePreferencias();
 
     const modalResumoAberto = ref(false);
     const faixaOculta = ref(sessionStorage.getItem(CHAVE_FAIXA_OCULTA) === '1');
@@ -81,6 +84,16 @@
                     title: 'Cadastrar Aluno',
                     to: '/secretaria/cadastrar-aluno',
                     icon: ListPlus
+                }
+            ]
+        },
+        {
+            group: 'Sistema',
+            items: [
+                {
+                    title: 'Preferências',
+                    to: '/secretaria/preferencias',
+                    icon: Settings
                 }
             ]
         }
@@ -126,6 +139,7 @@
 
             if (token) {
                 sincronizarRealtimeAuth();
+                carregarPreferencias();
 
                 const payload = JSON.parse(atob(token.split('.')[1]));
 
