@@ -6,7 +6,9 @@
         MoreVertical,
         Clock,
         XCircle,
-        PauseCircle
+        PauseCircle,
+        FileText,
+        ExternalLink
     } from '@lucide/vue';
     import { toast } from '@/composables/useToast';
     import { formatarDataBR } from '@/utils/dateHelpers';
@@ -14,10 +16,7 @@
 
     import Button from '@/components/ui/Button.vue';
     import Card from '@/components/ui/Card.vue';
-    import CardHeader from '@/components/ui/CardHeader.vue';
-    import CardContent from '@/components/ui/CardContent.vue';
     import Dropdown from '@/components/ui/Dropdown.vue';
-    import FormGroup from '@/components/ui/FormGroup.vue';
     import Input from '@/components/ui/Input.vue';
     import Avatar from '@/components/ui/Avatar.vue';
     import SeletorStatusCertificado from '@/modules/shared/components/SeletorStatusCertificado.vue';
@@ -27,9 +26,90 @@
     const alunos = ref([]);
     const carregando = ref(true);
     const termoPesquisa = ref('');
-    let realtimeChannel;
+    const filtroCertificado = ref('todos');
+    let realtimeChannel = null;
 
-    // Altera situação da matrícula (remove dos concluídos)
+    // Normaliza as matriculas concluidas preservando a ordenacao alfabetica dos alunos
+    const matriculasConcluidas = computed(() => {
+        const lista = [];
+
+        alunos.value.forEach(aluno => {
+            const matriculas = Array.isArray(aluno.matricula) ? aluno.matricula : [];
+            matriculas.forEach(mat => {
+                lista.push({
+                    id: mat.id,
+                    aluno,
+                    cursoNome: mat.curso?.nome || 'Curso Desconhecido',
+                    dataConclusao: mat.data_conclusao,
+                    situacaoCertificado: (mat.situacao_certificado || 'nao_solicitado').toLowerCase()
+                });
+            });
+        });
+
+        return lista;
+    });
+
+    // Contadores por status do certificado
+    const contadores = computed(() => {
+        const base = {
+            todos: matriculasConcluidas.value.length,
+            nao_solicitado: 0,
+            pendente: 0,
+            emitido: 0,
+            entregue: 0
+        };
+
+        matriculasConcluidas.value.forEach(item => {
+            if (base[item.situacaoCertificado] !== undefined) {
+                base[item.situacaoCertificado]++;
+            } else {
+                base.nao_solicitado++;
+            }
+        });
+
+        return base;
+    });
+
+    const opcoesFiltroCertificado = computed(() => [
+        { valor: 'todos', label: 'Todos', total: contadores.value.todos },
+        { valor: 'nao_solicitado', label: 'Não Solicitado', total: contadores.value.nao_solicitado },
+        { valor: 'pendente', label: 'Pendente', total: contadores.value.pendente },
+        { valor: 'emitido', label: 'Emitido', total: contadores.value.emitido },
+        { valor: 'entregue', label: 'Entregue', total: contadores.value.entregue }
+    ]);
+
+    const temFiltrosAtivos = computed(() => {
+        return Boolean(termoPesquisa.value.trim() || filtroCertificado.value !== 'todos');
+    });
+
+    const limparFiltros = () => {
+        termoPesquisa.value = '';
+        filtroCertificado.value = 'todos';
+    };
+
+    // Filtro combinado por status do certificado e busca textual
+    const itensFiltrados = computed(() => {
+        const termo = termoPesquisa.value.toLowerCase().trim();
+
+        return matriculasConcluidas.value.filter(item => {
+            if (
+                filtroCertificado.value !== 'todos' &&
+                item.situacaoCertificado !== filtroCertificado.value
+            ) {
+                return false;
+            }
+
+            if (!termo) return true;
+
+            const nome = (item.aluno?.nome || '').toLowerCase();
+            const codigo = (item.aluno?.codigo || '').toLowerCase();
+            const curso = (item.cursoNome || '').toLowerCase();
+
+            return nome.includes(termo) || codigo.includes(termo) || curso.includes(termo);
+        });
+    });
+
+    // Altera situacao da matricula (remove dos concluidos)
     const atualizarSituacao = async (matriculaId, novaSituacao) => {
         try {
             const { error } = await supabase
@@ -63,7 +143,7 @@
         }
     };
 
-    // Busca alunos com matrículas concluídas
+    // Busca alunos com matriculas concluidas
     const buscarAlunos = async (silencioso = false) => {
         if (!silencioso) carregando.value = true;
 
@@ -81,7 +161,7 @@
                 .order('nome');
 
             if (error) throw error;
-            alunos.value = data;
+            alunos.value = data || [];
         } catch (err) {
             console.error('Erro ao buscar alunos concluídos:', err);
             toast.error('Erro', 'Não foi possível carregar a lista.');
@@ -89,17 +169,6 @@
             if (!silencioso) carregando.value = false;
         }
     };
-
-    // Filtro por nome ou código
-    const alunosFiltrados = computed(() => {
-        const termo = termoPesquisa.value.toLowerCase().trim();
-        if (!termo) return alunos.value;
-
-        return alunos.value.filter(aluno =>
-            aluno.nome.toLowerCase().includes(termo) ||
-            aluno.codigo.toLowerCase().includes(termo)
-        );
-    });
 
     // Ciclo de vida e Realtime
     onMounted(() => {
@@ -118,97 +187,144 @@
 </script>
 
 <template>
-    <div class="space-y-6">
-        <!-- Busca -->
-        <Card>
-            <CardHeader class="p-4 font-bold text-xl border-b border-border text-foreground">
-                <h2>Controle de Concluídos</h2>
-            </CardHeader>
-            <CardContent class="p-4">
-                <div class="max-w-md">
-                    <FormGroup label="Pesquisar Aluno" id="pesquisa">
-                        <div class="relative">
-                            <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                            <Input v-model="termoPesquisa" placeholder="Buscar por nome ou código..." class="pl-9" />
-                        </div>
-                    </FormGroup>
-                </div>
-            </CardContent>
-        </Card>
-        <Card class="p-2 pl-4">
+    <div class="w-full space-y-5 pb-12">
+        <!-- Cabecalho Limpo da Pagina com Acesso ao PDF Antigo -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                    Controle de Concluídos
+                </h1>
+                <p class="text-xs sm:text-sm text-muted-foreground">
+                    Acompanhe matrículas concluídas e gerencie a emissão e entrega de certificados.
+                </p>
+            </div>
+
             <a
                 :href="concluidosPdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="group inline-flex items-center gap-1 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+                title="Abrir tabela de concluídos do sistema antigo (rps-tsi) em nova aba"
+                class="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md border border-border bg-background text-xs sm:text-sm font-medium text-foreground hover:bg-muted transition-colors shadow-xs self-start sm:self-auto shrink-0"
             >
-                Ver tabela de concluídos do sistema antigo (rps-tsi)
+                <FileText class="w-4 h-4 text-muted-foreground shrink-0" />
+                <span>Tabela antiga (rps-tsi)</span>
+                <ExternalLink class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             </a>
-        </Card>
-        <!-- Lista -->
-        <Card class="min-h-[60dvh]">
-            <div v-if="carregando" class="p-8 text-center text-muted-foreground">
+        </div>
+
+        <!-- Card Unico: Filtros de Certificado, Busca e Lista -->
+        <Card class="min-h-[60dvh] flex flex-col overflow-hidden">
+            <!-- Barra Superior Integrada -->
+            <div class="p-4 border-b border-border flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 2xl:pb-0">
+                    <Button
+                        v-for="opcao in opcoesFiltroCertificado"
+                        :key="opcao.valor"
+                        size="sm"
+                        class="h-9 px-3 text-xs whitespace-nowrap shrink-0 tabular-nums"
+                        :variant="filtroCertificado === opcao.valor ? 'default' : 'outline'"
+                        @click="filtroCertificado = opcao.valor"
+                    >
+                        {{ opcao.label }} ({{ opcao.total }})
+                    </Button>
+                </div>
+
+                <div class="relative w-full 2xl:max-w-xs shrink-0">
+                    <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                    <Input
+                        v-model="termoPesquisa"
+                        placeholder="Buscar por nome, código ou curso..."
+                        class="pl-9 h-9 text-sm"
+                    />
+                </div>
+            </div>
+
+            <div v-if="carregando" class="flex-1 flex items-center justify-center p-12 text-sm text-muted-foreground">
                 Carregando dados dos alunos concluídos...
             </div>
 
-            <div v-else-if="alunosFiltrados.length === 0" class="p-8 text-center text-muted-foreground">
-                Nenhum aluno concluído encontrado.
+            <div
+                v-else-if="itensFiltrados.length === 0"
+                class="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-2 text-muted-foreground"
+            >
+                <p class="text-sm font-medium text-foreground">
+                    {{
+                        temFiltrosAtivos
+                            ? 'Nenhum aluno concluído encontrado para os filtros aplicados.'
+                            : 'Nenhum aluno concluído encontrado.'
+                    }}
+                </p>
+                <Button
+                    v-if="temFiltrosAtivos"
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    class="mt-1 h-8 text-xs"
+                    @click="limparFiltros"
+                >
+                    Limpar filtros
+                </Button>
             </div>
 
-            <div v-else class="flex flex-col">
-                <!-- Cabeçalho Desktop -->
-                <div class="hidden md:flex items-center gap-4 p-4 border-b border-border bg-muted/50 text-sm font-semibold text-muted-foreground">
-                    <div class="flex-1">Identificação do Aluno</div>
-                    <div class="w-32 text-center">Conclusão</div>
-                    <div class="w-40 text-center">Certificado</div>
-                    <div class="w-16 text-center">Ações</div>
+            <div v-else class="flex flex-col flex-1">
+                <!-- Cabecalho Desktop -->
+                <div class="hidden md:flex items-center gap-4 px-4 py-3 border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground">
+                    <div class="flex-1 min-w-0">Identificação do Aluno</div>
+                    <div class="w-32 text-center shrink-0">Conclusão</div>
+                    <div class="w-40 text-center shrink-0">Certificado</div>
+                    <div class="w-16 text-center shrink-0">Ações</div>
                 </div>
 
                 <!-- Linhas -->
-                <div
-                    v-for="aluno in alunosFiltrados"
-                    :key="aluno.id"
-                    class="border-b border-border last:border-0 flex flex-col"
-                >
+                <div class="divide-y divide-border">
                     <div
-                        v-for="mat in aluno.matricula"
-                        :key="mat.id"
-                        class="flex items-center justify-between gap-2 p-3 md:p-4 hover:bg-muted/50 transition-colors"
+                        v-for="item in itensFiltrados"
+                        :key="item.id"
+                        class="flex items-start md:items-center justify-between gap-3 md:gap-4 px-3 py-3 md:px-4 md:py-3.5 hover:bg-muted/50 transition-colors"
                     >
-                        <!-- Identificação (Esquerda) -->
-                        <div class="flex items-center gap-2.5 md:gap-3 flex-1 min-w-0">
-                            <Avatar :name="aluno.nome" class="w-9 h-9 md:w-10 md:h-10" />
+                        <!-- Identificacao (Esquerda) -->
+                        <div class="flex items-start md:items-center gap-2.5 md:gap-3 flex-1 min-w-0">
+                            <Avatar :name="item.aluno.nome" class="w-9 h-9 md:w-10 md:h-10 shrink-0 mt-0.5 md:mt-0" />
 
-                            <div class="flex flex-col min-w-0">
-                                <span class="font-bold text-foreground leading-tight truncate">
-                                    {{ formatarNome(aluno.nome) }}
+                            <div class="flex flex-col min-w-0 flex-1">
+                                <span class="font-bold text-sm md:text-base text-foreground leading-tight truncate">
+                                    {{ formatarNome(item.aluno.nome) }}
                                 </span>
+
                                 <span class="hidden md:block text-xs text-muted-foreground truncate mt-0.5">
-                                    {{ mat.curso?.nome || 'Curso Desconhecido' }}
+                                    {{ item.cursoNome }}
                                 </span>
 
-                                <span class="md:hidden text-xs text-muted-foreground truncate mt-0.5">
-                                    {{ mat.curso?.nome || 'Curso Desconhecido' }} - {{ formatarDataBR(mat.data_conclusao) }}
+                                <span class="md:hidden text-xs text-muted-foreground truncate mt-0.5 tabular-nums">
+                                    {{ item.cursoNome }} · {{ formatarDataBR(item.dataConclusao) }}
                                 </span>
+
+                                <!-- Seletor de Certificado no Mobile -->
+                                <div class="md:hidden mt-2">
+                                    <SeletorStatusCertificado
+                                        :status="item.situacaoCertificado"
+                                        @alterar="(novoStatus) => atualizarCertificado(item.id, novoStatus)"
+                                    />
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Dados e Ações (Direita) -->
+                        <!-- Dados e Acoes (Direita) -->
                         <div class="flex items-center gap-2 md:gap-4 shrink-0">
                             <div class="hidden md:block w-32 text-center text-sm text-muted-foreground tabular-nums">
-                                {{ formatarDataBR(mat.data_conclusao) }}
+                                {{ formatarDataBR(item.dataConclusao) }}
                             </div>
 
-                            <!-- Seletor Padronizado de Certificado -->
+                            <!-- Seletor de Certificado no Desktop -->
                             <div class="hidden md:flex w-40 justify-center">
                                 <SeletorStatusCertificado
-                                    :status="mat.situacao_certificado"
-                                    @alterar="(novoStatus) => atualizarCertificado(mat.id, novoStatus)"
+                                    :status="item.situacaoCertificado"
+                                    @alterar="(novoStatus) => atualizarCertificado(item.id, novoStatus)"
                                 />
                             </div>
 
-                            <!-- Menu de Ações -->
-                            <div class="w-auto md:w-16 flex justify-center">
+                            <!-- Menu de Acoes -->
+                            <div class="w-auto md:w-16 flex justify-end md:justify-center">
                                 <Dropdown>
                                     <template #trigger>
                                         <Button
@@ -225,14 +341,23 @@
                                         <div class="px-3 py-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider bg-muted/50 border-b border-border">
                                             Reverter Conclusão
                                         </div>
-                                        <button @click="atualizarSituacao(mat.id, 'cursando')" class="w-full flex items-center gap-2 px-4 py-2 text-sm text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 transition-colors cursor-pointer">
+                                        <button
+                                            @click="atualizarSituacao(item.id, 'cursando')"
+                                            class="w-full flex items-center gap-2 px-4 py-2 text-sm text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 transition-colors cursor-pointer"
+                                        >
                                             <Clock class="w-4 h-4" /> Voltar para Cursando
                                         </button>
-                                        <button @click="atualizarSituacao(mat.id, 'trancado')" class="w-full flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer">
+                                        <button
+                                            @click="atualizarSituacao(item.id, 'trancado')"
+                                            class="w-full flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors cursor-pointer"
+                                        >
                                             <PauseCircle class="w-4 h-4" /> Marcar como Trancado
                                         </button>
                                         <hr class="my-1 border-border" />
-                                        <button @click="atualizarSituacao(mat.id, 'cancelado')" class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer">
+                                        <button
+                                            @click="atualizarSituacao(item.id, 'cancelado')"
+                                            class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                                        >
                                             <XCircle class="w-4 h-4" /> Cancelar Matrícula
                                         </button>
                                     </template>
@@ -243,9 +368,5 @@
                 </div>
             </div>
         </Card>
-        <br>
-        <br>
-        <br>
-        <br>
     </div>
 </template>
