@@ -1,7 +1,7 @@
 <script setup>
     import { ref, computed, watch } from 'vue';
     import { useRouter } from 'vue-router';
-    import { Save, Loader2, History, UserCheck, BookOpen } from '@lucide/vue';
+    import { Save, Loader2, History, UserCheck, CopyPlus } from '@lucide/vue';
     import { supabase } from '@/lib/supabase';
     import { toast } from '@/composables/useToast';
     import { formatarNome } from '@/utils/formatters';
@@ -30,7 +30,7 @@
     const salvando = ref(false);
     const erroValidacao = ref(false);
 
-    // Botões diretos de status (evita dropdown longo e conflito de clique no modal)
+    // Botoes diretos de status (evita dropdown longo e conflito de clique no modal)
     const statusOpcoes = [
         {
             value: 'pendente',
@@ -69,6 +69,12 @@
         }
     });
 
+    const badgeCriterioVariant = (item) => {
+        if (item?.vencido) return 'destructive';
+        if (item?.origem === 'reta_final') return 'warning';
+        return 'default';
+    };
+
     const configStatus = (status) => {
         const mapa = {
             pendente: { label: 'Pendente', classe: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' },
@@ -98,10 +104,8 @@
 
             const payload = {
                 aluno_id: props.item.aluno.id,
-                
-                // 👇 A PEÇA QUE FALTAVA PARA A VIEW FUNCIONAR 👇
-                matricula_origem_id: props.item.matriculaGatilhoId, 
-                
+                // Vinculo necessario para a view vw_fila_rematricula
+                matricula_origem_id: props.item.matriculaGatilhoId,
                 status: statusSelecionado.value,
                 usuario_nome: nomeUsuarioLogado.value,
                 observacao: observacao.value.trim(),
@@ -138,7 +142,7 @@
         size="md"
     >
         <div v-if="item" class="space-y-3">
-            <!-- Cabeçalho Compacto (Aluno + Atendente unificados) -->
+            <!-- Cabecalho Compacto (Aluno + Atendente unificados) -->
             <div class="p-2.5 rounded-lg bg-muted border border-border space-y-2">
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -147,18 +151,15 @@
                             <p class="font-bold text-sm text-foreground truncate leading-tight">
                                 {{ formatarNome(item.aluno.nome) }}
                             </p>
-                            <p class="text-[11px] text-muted-foreground truncate">
+                            <p class="text-[11px] text-muted-foreground truncate tabular-nums">
                                 {{ item.resumoCurso }} • Cód: {{ item.aluno.codigo }}
                             </p>
                         </div>
                     </div>
 
                     <Badge
-                        variant="secondary"
-                        class="shrink-0 text-[10px] px-2 py-0"
-                        :class="item.origem === 'reta_final'
-                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
-                            : 'bg-blue-500/15 text-blue-700 dark:text-blue-400'"
+                        :variant="badgeCriterioVariant(item)"
+                        class="shrink-0 text-[10px] px-2 py-0 tabular-nums"
                     >
                         {{ item.motivoQualificacao }}
                     </Badge>
@@ -173,7 +174,7 @@
                 </div>
             </div>
 
-            <!-- Seletor de Status em Pílulas 2x2 (Não fecha o modal e economiza altura) -->
+            <!-- Seletor de Status em Pilulas 2x2 -->
             <div class="space-y-1.5">
                 <label class="block text-xs font-semibold text-foreground">
                     Status da Rematrícula *
@@ -195,19 +196,22 @@
                 </div>
             </div>
 
-            <!-- Atalho para Nova Matrícula -->
+            <!-- Atalho para Nova Matricula -->
             <div
                 v-if="statusSelecionado === 'rematriculado'"
                 class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20"
             >
-                <div class="flex items-center gap-2 text-xs">
-                    <BookOpen class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span class="font-medium text-foreground">Abrir tela de Nova Matrícula ao salvar</span>
-                </div>
+                <label
+                    for="switch-ir-nova-mat"
+                    class="flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer select-none"
+                >
+                    <CopyPlus class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>Abrir tela de Nova Matrícula ao salvar</span>
+                </label>
                 <Switch id="switch-ir-nova-mat" v-model="abrirNovaMatricula" variant="emerald" />
             </div>
 
-            <!-- Observação Compacta -->
+            <!-- Observacao Compacta -->
             <div class="space-y-1">
                 <label for="obs-rematricula" class="block text-xs font-semibold text-foreground">
                     Observações do Atendimento *
@@ -225,7 +229,7 @@
                 </p>
             </div>
 
-            <!-- Histórico Enxuto -->
+            <!-- Historico Enxuto -->
             <div v-if="item.historico?.length > 0" class="space-y-1.5 pt-1 border-t border-border">
                 <h4 class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                     <History class="w-3 h-3" />
@@ -247,7 +251,7 @@
                                 >
                                     {{ configStatus(reg.status).label }}
                                 </span>
-                                <span class="text-muted-foreground">{{ formatarDataBR(reg.data) }}</span>
+                                <span class="text-muted-foreground tabular-nums">{{ formatarDataBR(reg.data) }}</span>
                             </div>
                         </div>
                         <p class="text-muted-foreground whitespace-pre-wrap break-words leading-snug text-[11px]">

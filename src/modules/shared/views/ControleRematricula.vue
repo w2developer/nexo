@@ -7,31 +7,18 @@
         Handshake,
         CheckCircle2,
         XCircle,
-        MessageSquarePlus,
-        BookOpen,
-        MessageSquare
+        RotateCcw
     } from '@lucide/vue';
     import { supabase } from '@/lib/supabase';
     import { toast } from '@/composables/useToast';
-    import { formatarNome } from '@/utils/formatters';
-    import { formatarDataBR } from '@/utils/dateHelpers';
 
     import Card from '@/components/ui/Card.vue';
-    import CardHeader from '@/components/ui/CardHeader.vue';
     import CardContent from '@/components/ui/CardContent.vue';
     import Button from '@/components/ui/Button.vue';
     import Input from '@/components/ui/Input.vue';
     import Select from '@/components/ui/Select.vue';
-    import Badge from '@/components/ui/Badge.vue';
-    import Avatar from '@/components/ui/Avatar.vue';
-    import Tooltip from '@/components/ui/Tooltip.vue';
-    import Table from '@/components/ui/Table.vue';
-    import TableHeader from '@/components/ui/TableHeader.vue';
-    import TableBody from '@/components/ui/TableBody.vue';
-    import TableRow from '@/components/ui/TableRow.vue';
-    import TableHead from '@/components/ui/TableHead.vue';
-    import TableCell from '@/components/ui/TableCell.vue';
 
+    import TabelaRematricula from '../components/TabelaRematricula.vue';
     import ModalRematricula from '../components/ModalRematricula.vue';
 
     const router = useRouter();
@@ -47,7 +34,8 @@
 
     const opcoesOrigem = [
         { value: 'todas', label: 'Todos os critérios' },
-        { value: 'reta_final', label: 'Reta Final (≤ 30 dias)' },
+        { value: 'vencido', label: 'Prazo vencido' },
+        { value: 'a_vencer', label: 'A vencer (≤ 30 dias)' },
         { value: 'concluido', label: '100% Concluídos' }
     ];
 
@@ -74,7 +62,7 @@
         }
     };
 
-    // Formata os registros vindos da View para exibição
+    // Formata os registros vindos da View para exibicao
     const qualificados = computed(() => {
         return filasBrutas.value.map(row => {
             let motivoQualificacao = '100% Concluído';
@@ -83,9 +71,10 @@
 
             if (row.origem === 'reta_final') {
                 const dias = row.dias_restantes;
+                const diasAbs = Math.abs(dias);
                 vencido = dias < 0;
                 motivoQualificacao = dias < 0
-                    ? `Vencido há ${Math.abs(dias)}d`
+                    ? `Vencido há ${diasAbs} ${diasAbs === 1 ? 'dia' : 'dias'}`
                     : dias === 0
                         ? 'Termina hoje'
                         : `Faltam ${dias} ${dias === 1 ? 'dia' : 'dias'}`;
@@ -127,13 +116,72 @@
         return base;
     });
 
+    const alternarStatusFiltro = (status) => {
+        statusFiltro.value = statusFiltro.value === status ? 'todos' : status;
+    };
+
+    const cabecalhoFila = computed(() => {
+        const mapas = {
+            todos: {
+                titulo: 'Todos os Qualificados',
+                subtitulo: 'Alunos em reta final, vencidos ou concluídos aptos para renovação',
+                total: qualificados.value.length
+            },
+            pendente: {
+                titulo: 'Rematrículas Pendentes',
+                subtitulo: 'Alunos aguardando primeiro contato ou abordagem comercial',
+                total: contadores.value.pendente
+            },
+            em_negociacao: {
+                titulo: 'Em Negociação',
+                subtitulo: 'Atendimentos iniciados com proposta ou retorno em andamento',
+                total: contadores.value.em_negociacao
+            },
+            rematriculado: {
+                titulo: 'Rematriculados',
+                subtitulo: 'Alunos com renovação confirmada',
+                total: contadores.value.rematriculado
+            },
+            nao_rematriculado: {
+                titulo: 'Não Rematriculados',
+                subtitulo: 'Alunos que optaram por não renovar neste momento',
+                total: contadores.value.nao_rematriculado
+            }
+        };
+
+        return mapas[statusFiltro.value] || mapas.todos;
+    });
+
+    const temFiltrosAtivos = computed(() => {
+        return Boolean(
+            statusFiltro.value !== 'todos' ||
+            origemFiltro.value !== 'todas' ||
+            termoPesquisa.value.trim()
+        );
+    });
+
+    const limparFiltros = () => {
+        statusFiltro.value = 'todos';
+        origemFiltro.value = 'todas';
+        termoPesquisa.value = '';
+    };
+
     // Filtros combinados
     const itensFiltrados = computed(() => {
         const termo = termoPesquisa.value.toLowerCase().trim();
 
         return qualificados.value.filter(item => {
             const bateStatus = statusFiltro.value === 'todos' || item.status === statusFiltro.value;
-            const bateOrigem = origemFiltro.value === 'todas' || item.origem === origemFiltro.value;
+
+            let bateOrigem = true;
+            if (origemFiltro.value === 'vencido') {
+                bateOrigem = item.vencido === true;
+            } else if (origemFiltro.value === 'a_vencer') {
+                bateOrigem = item.origem === 'reta_final' && !item.vencido;
+            } else if (origemFiltro.value === 'concluido') {
+                bateOrigem = item.origem === 'concluido';
+            }
+
             const bateTexto = !termo ||
                 item.aluno.nome.toLowerCase().includes(termo) ||
                 item.aluno.codigo.toLowerCase().includes(termo) ||
@@ -142,36 +190,6 @@
             return bateStatus && bateOrigem && bateTexto;
         });
     });
-
-    // Variante padronizada de critério (vencidos em rosa/vermelho)
-    const badgeCriterioVariant = (item) => {
-        if (item.vencido) return 'destructive';
-        if (item.origem === 'reta_final') return 'warning';
-        return 'default';
-    };
-
-    // Variante padronizada do status comercial
-    const badgeStatus = (status) => {
-        const configs = {
-            pendente: {
-                texto: 'Pendente',
-                variant: 'warning'
-            },
-            em_negociacao: {
-                texto: 'Em Negociação',
-                variant: 'accent'
-            },
-            rematriculado: {
-                texto: 'Rematriculado',
-                variant: 'success'
-            },
-            nao_rematriculado: {
-                texto: 'Não Rematriculado',
-                variant: 'destructive'
-            }
-        };
-        return configs[status] || configs.pendente;
-    };
 
     const abrirModalAtendimento = (item) => {
         itemSelecionado.value = item;
@@ -182,7 +200,7 @@
         router.push(`/${tipoUsuario.value}/nova-matricula/${alunoId}`);
     };
 
-    // Atualização silenciosa via eventos do Maestro
+    // Atualizacao silenciosa via eventos do Maestro
     const atualizarSilencioso = () => carregarDados(true);
 
     onMounted(() => {
@@ -204,20 +222,39 @@
 </script>
 
 <template>
-    <div class="space-y-6">
-        <!-- Cards de Resumo (2x2 no Mobile, 4 colunas no Desktop) -->
+    <div class="w-full space-y-5 pb-12">
+        <!-- Cabecalho Limpo da Pagina -->
+        <div class="space-y-1">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                Controle de Rematrícula
+            </h1>
+            <p class="text-xs sm:text-sm text-muted-foreground">
+                Selecione um indicador para filtrar a fila comercial ou registre novos atendimentos de renovação.
+            </p>
+        </div>
+
+        <!-- Cards de Resumo (KPIs) — Seletores Principais de Status -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <Card
-                class="cursor-pointer transition-all hover:shadow-md border-2"
-                :class="statusFiltro === 'pendente' ? 'border-amber-500 bg-amber-500/10' : 'border-transparent'"
-                @click="statusFiltro = statusFiltro === 'pendente' ? 'todos' : 'pendente'"
+                role="button"
+                tabindex="0"
+                :aria-pressed="statusFiltro === 'pendente'"
+                class="cursor-pointer transition-all hover:shadow-md border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                :class="
+                    statusFiltro === 'pendente'
+                        ? 'border-amber-500 bg-amber-500/5 shadow-sm'
+                        : 'border-border/60 hover:border-amber-500/40'
+                "
+                @click="alternarStatusFiltro('pendente')"
+                @keydown.enter="alternarStatusFiltro('pendente')"
+                @keydown.space.prevent="alternarStatusFiltro('pendente')"
             >
-                <CardContent class="p-3 sm:p-4 flex items-center justify-between gap-2">
+                <CardContent class="p-3.5 sm:p-4 flex items-center justify-between gap-2">
                     <div class="min-w-0">
                         <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Pendentes
                         </p>
-                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-0.5 tabular-nums">
+                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-1 tabular-nums">
                             {{ contadores.pendente }}
                         </p>
                         <span class="hidden sm:inline text-xs text-amber-600 dark:text-amber-400 font-medium">
@@ -231,16 +268,25 @@
             </Card>
 
             <Card
-                class="cursor-pointer transition-all hover:shadow-md border-2"
-                :class="statusFiltro === 'em_negociacao' ? 'border-violet-500 bg-violet-500/10' : 'border-transparent'"
-                @click="statusFiltro = statusFiltro === 'em_negociacao' ? 'todos' : 'em_negociacao'"
+                role="button"
+                tabindex="0"
+                :aria-pressed="statusFiltro === 'em_negociacao'"
+                class="cursor-pointer transition-all hover:shadow-md border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                :class="
+                    statusFiltro === 'em_negociacao'
+                        ? 'border-violet-500 bg-violet-500/5 shadow-sm'
+                        : 'border-border/60 hover:border-violet-500/40'
+                "
+                @click="alternarStatusFiltro('em_negociacao')"
+                @keydown.enter="alternarStatusFiltro('em_negociacao')"
+                @keydown.space.prevent="alternarStatusFiltro('em_negociacao')"
             >
-                <CardContent class="p-3 sm:p-4 flex items-center justify-between gap-2">
+                <CardContent class="p-3.5 sm:p-4 flex items-center justify-between gap-2">
                     <div class="min-w-0">
                         <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Em Negociação
                         </p>
-                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-0.5 tabular-nums">
+                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-1 tabular-nums">
                             {{ contadores.em_negociacao }}
                         </p>
                         <span class="hidden sm:inline text-xs text-violet-600 dark:text-violet-400 font-medium">
@@ -254,16 +300,25 @@
             </Card>
 
             <Card
-                class="cursor-pointer transition-all hover:shadow-md border-2"
-                :class="statusFiltro === 'rematriculado' ? 'border-emerald-500 bg-emerald-500/10' : 'border-transparent'"
-                @click="statusFiltro = statusFiltro === 'rematriculado' ? 'todos' : 'rematriculado'"
+                role="button"
+                tabindex="0"
+                :aria-pressed="statusFiltro === 'rematriculado'"
+                class="cursor-pointer transition-all hover:shadow-md border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                :class="
+                    statusFiltro === 'rematriculado'
+                        ? 'border-emerald-500 bg-emerald-500/5 shadow-sm'
+                        : 'border-border/60 hover:border-emerald-500/40'
+                "
+                @click="alternarStatusFiltro('rematriculado')"
+                @keydown.enter="alternarStatusFiltro('rematriculado')"
+                @keydown.space.prevent="alternarStatusFiltro('rematriculado')"
             >
-                <CardContent class="p-3 sm:p-4 flex items-center justify-between gap-2">
+                <CardContent class="p-3.5 sm:p-4 flex items-center justify-between gap-2">
                     <div class="min-w-0">
                         <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Rematriculados
                         </p>
-                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-0.5 tabular-nums">
+                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-1 tabular-nums">
                             {{ contadores.rematriculado }}
                         </p>
                         <span class="hidden sm:inline text-xs text-emerald-600 dark:text-emerald-400 font-medium">
@@ -277,16 +332,25 @@
             </Card>
 
             <Card
-                class="cursor-pointer transition-all hover:shadow-md border-2"
-                :class="statusFiltro === 'nao_rematriculado' ? 'border-rose-500 bg-rose-500/10' : 'border-transparent'"
-                @click="statusFiltro = statusFiltro === 'nao_rematriculado' ? 'todos' : 'nao_rematriculado'"
+                role="button"
+                tabindex="0"
+                :aria-pressed="statusFiltro === 'nao_rematriculado'"
+                class="cursor-pointer transition-all hover:shadow-md border-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                :class="
+                    statusFiltro === 'nao_rematriculado'
+                        ? 'border-rose-500 bg-rose-500/5 shadow-sm'
+                        : 'border-border/60 hover:border-rose-500/40'
+                "
+                @click="alternarStatusFiltro('nao_rematriculado')"
+                @keydown.enter="alternarStatusFiltro('nao_rematriculado')"
+                @keydown.space.prevent="alternarStatusFiltro('nao_rematriculado')"
             >
-                <CardContent class="p-3 sm:p-4 flex items-center justify-between gap-2">
+                <CardContent class="p-3.5 sm:p-4 flex items-center justify-between gap-2">
                     <div class="min-w-0">
                         <p class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                             Não Rematriculados
                         </p>
-                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-0.5 tabular-nums">
+                        <p class="text-xl sm:text-2xl font-bold text-foreground mt-1 tabular-nums">
                             {{ contadores.nao_rematriculado }}
                         </p>
                         <span class="hidden sm:inline text-xs text-rose-600 dark:text-rose-400 font-medium">
@@ -300,54 +364,39 @@
             </Card>
         </div>
 
-        <!-- Painel Principal -->
-        <Card class="min-h-[60dvh] flex flex-col">
-            <CardHeader class="p-4 border-b border-border flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
-                <!-- Abas de Status -->
-                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 2xl:pb-0">
+        <!-- Painel Principal da Fila -->
+        <Card class="min-h-[60dvh] flex flex-col overflow-hidden">
+            <!-- Barra Contextual e Filtros -->
+            <div class="p-4 border-b border-border flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3 min-w-0">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-base font-bold text-foreground truncate">
+                                {{ cabecalhoFila.titulo }}
+                            </h2>
+                            <span class="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums">
+                                {{ cabecalhoFila.total }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-muted-foreground mt-0.5">
+                            {{ cabecalhoFila.subtitulo }}
+                        </p>
+                    </div>
+
                     <Button
+                        v-if="statusFiltro !== 'todos'"
+                        type="button"
                         size="sm"
-                        class="h-9 px-3 text-xs whitespace-nowrap shrink-0"
-                        :variant="statusFiltro === 'todos' ? 'default' : 'outline'"
+                        variant="ghost"
+                        class="h-8 px-2.5 text-xs text-primary hover:text-primary hover:bg-primary/10 shrink-0"
                         @click="statusFiltro = 'todos'"
                     >
-                        Todos ({{ qualificados.length }})
-                    </Button>
-                    <Button
-                        size="sm"
-                        class="h-9 px-3 text-xs whitespace-nowrap shrink-0"
-                        :variant="statusFiltro === 'pendente' ? 'default' : 'outline'"
-                        @click="statusFiltro = 'pendente'"
-                    >
-                        Pendentes ({{ contadores.pendente }})
-                    </Button>
-                    <Button
-                        size="sm"
-                        class="h-9 px-3 text-xs whitespace-nowrap shrink-0"
-                        :variant="statusFiltro === 'em_negociacao' ? 'default' : 'outline'"
-                        @click="statusFiltro = 'em_negociacao'"
-                    >
-                        Em Negociação ({{ contadores.em_negociacao }})
-                    </Button>
-                    <Button
-                        size="sm"
-                        class="h-9 px-3 text-xs whitespace-nowrap shrink-0"
-                        :variant="statusFiltro === 'rematriculado' ? 'default' : 'outline'"
-                        @click="statusFiltro = 'rematriculado'"
-                    >
-                        Rematriculados ({{ contadores.rematriculado }})
-                    </Button>
-                    <Button
-                        size="sm"
-                        class="h-9 px-3 text-xs whitespace-nowrap shrink-0"
-                        :variant="statusFiltro === 'nao_rematriculado' ? 'default' : 'outline'"
-                        @click="statusFiltro = 'nao_rematriculado'"
-                    >
-                        Não Rematriculados ({{ contadores.nao_rematriculado }})
+                        <RotateCcw class="w-3.5 h-3.5 mr-1" />
+                        Ver todos ({{ qualificados.length }})
                     </Button>
                 </div>
 
-                <!-- Busca e Critério alinhados (h-9) -->
+                <!-- Busca e Criterio alinhados (h-9) -->
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
                     <div class="relative flex-1 sm:w-60">
                         <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
@@ -358,173 +407,53 @@
                         />
                     </div>
 
-                    <div class="w-full sm:w-44">
-                        <Select v-model="origemFiltro" :options="opcoesOrigem" class="h-9 text-sm" />
+                    <div class="w-full sm:w-48">
+                        <Select
+                            v-model="origemFiltro"
+                            :options="opcoesOrigem"
+                            class="h-9 text-sm"
+                        />
                     </div>
                 </div>
-            </CardHeader>
+            </div>
 
-            <div v-if="carregando" class="p-12 text-center text-muted-foreground">
+            <div v-if="carregando" class="flex-1 flex items-center justify-center p-12 text-sm text-muted-foreground">
                 Calculando alunos qualificados para rematrícula...
             </div>
 
-            <div v-else-if="itensFiltrados.length === 0" class="p-12 text-center text-muted-foreground">
-                Nenhum aluno encontrado para os filtros selecionados.
+            <div
+                v-else-if="itensFiltrados.length === 0"
+                class="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-2 text-muted-foreground"
+            >
+                <p class="text-sm font-medium text-foreground">
+                    {{
+                        temFiltrosAtivos
+                            ? 'Nenhum aluno encontrado para os filtros selecionados.'
+                            : 'Nenhum aluno qualificado para rematrícula no momento.'
+                    }}
+                </p>
+                <Button
+                    v-if="temFiltrosAtivos"
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    class="mt-1 h-8 text-xs"
+                    @click="limparFiltros"
+                >
+                    Limpar filtros
+                </Button>
             </div>
 
             <CardContent v-else class="p-0 flex-1">
-                <!-- Visualização Mobile -->
-                <div class="md:hidden divide-y divide-border">
-                    <div
-                        v-for="item in itensFiltrados"
-                        :key="'mob-' + item.aluno.id"
-                        class="p-3.5 flex flex-col gap-2.5 hover:bg-muted/40 transition-colors cursor-pointer"
-                        @click="abrirModalAtendimento(item)"
-                    >
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <Avatar :name="item.aluno.nome" class="w-9 h-9 shrink-0" />
-                                <div class="min-w-0">
-                                    <p class="font-bold text-sm text-foreground truncate leading-tight">
-                                        {{ formatarNome(item.aluno.nome) }}
-                                    </p>
-                                    <p class="text-xs text-muted-foreground truncate mt-0.5">
-                                        {{ item.resumoCurso }} - Cód: {{ item.aluno.codigo }}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="flex flex-wrap items-center justify-between gap-2 pl-11">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <Badge
-                                    :variant="badgeCriterioVariant(item)"
-                                    class="text-[10px] px-2 py-0 tabular-nums"
-                                >
-                                    {{ item.motivoQualificacao }}
-                                </Badge>
-
-                                <Badge
-                                    :variant="badgeStatus(item.status).variant"
-                                    class="text-[10px] px-2 py-0"
-                                >
-                                    {{ badgeStatus(item.status).texto }}
-                                </Badge>
-                            </div>
-
-                            <span
-                                v-if="item.atualizado_em"
-                                class="text-[11px] text-muted-foreground flex items-center gap-1 tabular-nums"
-                            >
-                                <MessageSquare class="w-3 h-3" />
-                                {{ formatarDataBR(item.atualizado_em) }} ({{ item.historico.length }}x)
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Visualização Desktop -->
-                <div class="hidden md:block">
-                    <Table>
-                        <TableHeader class="bg-muted/50">
-                            <TableRow>
-                                <TableHead class="pl-4">Aluno / Situação Acadêmica</TableHead>
-                                <TableHead class="text-center">Critério</TableHead>
-                                <TableHead class="text-center">Status Comercial</TableHead>
-                                <TableHead class="text-center">Último Atendimento</TableHead>
-                                <TableHead class="text-end pr-4">Ações</TableHead>
-                            </TableRow>
-                        </TableHeader>
-
-                        <TableBody>
-                            <TableRow v-for="item in itensFiltrados" :key="item.aluno.id">
-                                <!-- Aluno e Curso -->
-                                <TableCell class="pl-4 py-3">
-                                    <div class="flex items-center gap-3">
-                                        <Avatar :name="item.aluno.nome" />
-                                        <div class="flex flex-col min-w-0">
-                                            <span class="font-bold text-foreground truncate">
-                                                {{ formatarNome(item.aluno.nome) }}
-                                            </span>
-                                            <span class="text-xs text-muted-foreground truncate">
-                                                {{ item.resumoCurso }}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </TableCell>
-
-                                <!-- Critério -->
-                                <TableCell class="text-center">
-                                    <Badge
-                                        :variant="badgeCriterioVariant(item)"
-                                        class="text-[11px] tabular-nums"
-                                    >
-                                        {{ item.motivoQualificacao }}
-                                    </Badge>
-                                </TableCell>
-
-                                <!-- Status Comercial -->
-                                <TableCell class="text-center">
-                                    <Badge
-                                        :variant="badgeStatus(item.status).variant"
-                                        class="text-[11px]"
-                                    >
-                                        {{ badgeStatus(item.status).texto }}
-                                    </Badge>
-                                </TableCell>
-
-                                <!-- Último Atendimento -->
-                                <TableCell class="text-center">
-                                    <button
-                                        v-if="item.atualizado_em"
-                                        type="button"
-                                        @click="abrirModalAtendimento(item)"
-                                        class="inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-primary cursor-pointer transition-colors tabular-nums"
-                                        title="Ver histórico de observações"
-                                    >
-                                        <MessageSquare class="w-3.5 h-3.5" />
-                                        <span>
-                                            {{ formatarDataBR(item.atualizado_em) }}
-                                            ({{ item.historico.length }}x)
-                                        </span>
-                                    </button>
-                                    <span v-else class="text-xs text-muted-foreground italic">
-                                        Sem atendimento registrado
-                                    </span>
-                                </TableCell>
-
-                                <!-- Ações -->
-                                <TableCell class="pr-4 py-2 text-end">
-                                    <div class="flex items-center justify-end gap-2">
-                                        <Button
-                                            size="sm"
-                                            :variant="item.status === 'pendente' ? 'default' : 'outline'"
-                                            @click="abrirModalAtendimento(item)"
-                                        >
-                                            <MessageSquarePlus class="w-4 h-4 mr-1.5" />
-                                            <span>Atender</span>
-                                        </Button>
-
-                                        <Tooltip content="Criar Nova Matrícula" position="top">
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                class="px-2.5 bg-background border-border text-foreground hover:bg-muted"
-                                                @click="irParaNovaMatricula(item.aluno.id)"
-                                            >
-                                                <BookOpen class="w-4 h-4" />
-                                            </Button>
-                                        </Tooltip>
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                        </TableBody>
-                    </Table>
-                </div>
+                <TabelaRematricula
+                    :itens="itensFiltrados"
+                    @atender="abrirModalAtendimento"
+                    @nova-matricula="irParaNovaMatricula"
+                />
             </CardContent>
         </Card>
 
-        <!-- Modal de Atendimento e Histórico -->
+        <!-- Modal de Atendimento e Historico -->
         <ModalRematricula
             v-model="modalAberto"
             :item="itemSelecionado"
