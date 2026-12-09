@@ -97,13 +97,9 @@
 </script>
 
 <template>
-    <div class="min-h-dvh grid grid-cols-1 lg:grid-cols-12 bg-background text-foreground transition-colors">
+    <div class="min-h-screen min-h-dvh grid grid-cols-1 lg:grid-cols-12 bg-background text-foreground transition-colors">
         <!-- Painel Esquerdo: Apresentacao Institucional (sempre escuro no desktop) -->
-        <aside class="login-showcase hidden lg:flex lg:col-span-7 relative flex-col justify-between overflow-hidden border-r border-white/10 px-10 xl:px-14 py-9 text-white select-none">
-            <!-- Brilhos sutis de fundo -->
-            <div class="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-blue-600/25 blur-3xl"></div>
-            <div class="pointer-events-none absolute -bottom-28 right-12 h-80 w-80 rounded-full bg-indigo-600/20 blur-3xl"></div>
-
+        <aside class="login-showcase hidden lg:flex lg:col-span-7 relative flex-col justify-between overflow-hidden px-10 xl:px-14 py-9 text-white select-none">
             <!-- Cabecalho do Painel -->
             <div class="relative z-10 flex items-center justify-between gap-4">
                 <div class="flex items-center gap-3">
@@ -122,7 +118,7 @@
                     </div>
                 </div>
 
-                <div class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-medium text-slate-300">
+                <div class="login-pill inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium text-slate-300">
                     <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
                     <span>Acesso exclusivo</span>
                 </div>
@@ -139,17 +135,17 @@
                     </p>
                 </div>
 
-                <!-- Janela de Previa do Sistema -->
-                <div class="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm p-4 shadow-2xl">
+                <!-- Janela de Previa do Sistema (sem backdrop-blur para melhor desempenho) -->
+                <div class="login-preview-card rounded-2xl p-4">
                     <!-- Barra superior da janela -->
-                    <div class="flex items-center justify-between gap-3 pb-3.5 mb-3.5 border-b border-white/[0.07]">
+                    <div class="login-divider-bottom flex items-center justify-between gap-3 pb-3.5 mb-3.5">
                         <div class="flex items-center gap-1.5">
-                            <span class="h-2.5 w-2.5 rounded-full bg-white/15"></span>
-                            <span class="h-2.5 w-2.5 rounded-full bg-white/15"></span>
-                            <span class="h-2.5 w-2.5 rounded-full bg-white/15"></span>
+                            <span class="login-dot h-2.5 w-2.5 rounded-full"></span>
+                            <span class="login-dot h-2.5 w-2.5 rounded-full"></span>
+                            <span class="login-dot h-2.5 w-2.5 rounded-full"></span>
                         </div>
 
-                        <div class="inline-flex items-center rounded-lg bg-white/[0.04] border border-white/[0.06] p-0.5 text-[11px]">
+                        <div class="login-tabs inline-flex items-center rounded-lg p-0.5 text-[11px]">
                             <button
                                 type="button"
                                 @click="abaPrevia = 'atividades'"
@@ -191,7 +187,7 @@
 
                     <!-- Aba 1: Atividades -->
                     <div v-if="abaPrevia === 'atividades'" class="grid grid-cols-12 gap-3">
-                        <div class="col-span-6 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5 space-y-3">
+                        <div class="login-subcard col-span-6 rounded-xl p-3.5 space-y-3">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-xs font-semibold text-slate-200 truncate">
                                     Windows 11
@@ -201,7 +197,7 @@
                                 </span>
                             </div>
 
-                            <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                            <div class="login-progress-track h-1.5 w-full rounded-full overflow-hidden">
                                 <div class="h-full w-3/4 rounded-full bg-blue-500"></div>
                             </div>
 
@@ -221,7 +217,7 @@
                             </div>
                         </div>
 
-                        <div class="col-span-6 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5 flex flex-col justify-between gap-3">
+                        <div class="login-subcard col-span-6 rounded-xl p-3.5 flex flex-col justify-between gap-3">
                             <div class="space-y-1.5">
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-xs font-semibold text-slate-200 truncate">
@@ -237,14 +233,14 @@
                             </div>
 
                             <div class="space-y-1.5">
-                                <div class="flex items-center justify-between rounded-lg bg-blue-500/15 border border-blue-400/30 px-2.5 py-1.5 text-[11px] font-medium text-blue-200">
+                                <div class="login-accent-blue flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-blue-200">
                                     <span class="inline-flex items-center gap-1.5">
                                         <FileText class="h-3.5 w-3.5" />
                                         Abrir PDF
                                     </span>
                                     <ArrowRight class="h-3 w-3 opacity-80" />
                                 </div>
-                                <div class="rounded-lg border border-white/[0.08] bg-white/[0.02] px-2.5 py-1.5 text-[11px] text-slate-400 text-center">
+                                <div class="login-subtle-btn rounded-lg px-2.5 py-1.5 text-[11px] text-slate-400 text-center">
                                     Validar conclusão
                                 </div>
                             </div>
@@ -253,34 +249,34 @@
 
                     <!-- Aba 2: Materiais -->
                     <div v-else-if="abaPrevia === 'materiais'" class="grid grid-cols-12 gap-3">
-                        <div class="col-span-6 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5 space-y-2.5">
+                        <div class="login-subcard col-span-6 rounded-xl p-3.5 space-y-2.5">
                             <div class="flex items-center gap-2 text-xs font-semibold text-slate-200">
                                 <FileText class="h-3.5 w-3.5 text-blue-400 shrink-0" />
                                 <span>Apostilas</span>
                             </div>
                             <div class="space-y-1.5 text-[11px]">
-                                <div class="flex items-center justify-between rounded-lg bg-white/[0.03] px-2.5 py-2 text-slate-300">
+                                <div class="login-item flex items-center justify-between rounded-lg px-2.5 py-2 text-slate-300">
                                     <span class="truncate">Digitação</span>
                                     <span class="text-[10px] text-slate-400 shrink-0">Drive</span>
                                 </div>
-                                <div class="flex items-center justify-between rounded-lg bg-white/[0.03] px-2.5 py-2 text-slate-300">
+                                <div class="login-item flex items-center justify-between rounded-lg px-2.5 py-2 text-slate-300">
                                     <span class="truncate">Introdução V4</span>
                                     <span class="text-[10px] text-slate-400 shrink-0">Mega</span>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="col-span-6 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5 space-y-2.5">
+                        <div class="login-subcard col-span-6 rounded-xl p-3.5 space-y-2.5">
                             <div class="flex items-center gap-2 text-xs font-semibold text-slate-200">
                                 <FolderOpen class="h-3.5 w-3.5 text-blue-400 shrink-0" />
                                 <span>Auxiliares</span>
                             </div>
                             <div class="space-y-1.5 text-[11px]">
-                                <div class="flex items-center justify-between rounded-lg bg-white/[0.03] px-2.5 py-2 text-slate-300">
+                                <div class="login-item flex items-center justify-between rounded-lg px-2.5 py-2 text-slate-300">
                                     <span class="truncate">Excel Fundamental</span>
                                     <span class="text-[10px] text-slate-400 shrink-0">2 links</span>
                                 </div>
-                                <div class="flex items-center justify-between rounded-lg bg-white/[0.03] px-2.5 py-2 text-slate-300">
+                                <div class="login-item flex items-center justify-between rounded-lg px-2.5 py-2 text-slate-300">
                                     <span class="truncate">Word V2</span>
                                     <span class="text-[10px] text-slate-400 shrink-0">2 links</span>
                                 </div>
@@ -290,36 +286,36 @@
 
                     <!-- Aba 3: Ranking -->
                     <div v-else class="grid grid-cols-12 gap-3">
-                        <div class="col-span-7 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5 space-y-2">
+                        <div class="login-subcard col-span-7 rounded-xl p-3.5 space-y-2">
                             <div class="flex items-center justify-between text-xs font-semibold text-slate-200 pb-0.5">
                                 <span>Top do mês</span>
                                 <span class="text-[10px] font-medium text-amber-400">Em disputa</span>
                             </div>
                             <div class="space-y-1.5 text-[11px]">
-                                <div class="flex items-center justify-between rounded-lg bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5">
+                                <div class="login-accent-amber flex items-center justify-between rounded-lg px-2.5 py-1.5">
                                     <span class="inline-flex items-center gap-1.5 font-semibold text-amber-300">
                                         <Crown class="h-3.5 w-3.5" />
                                         1º lugar
                                     </span>
                                     <span class="font-bold text-white tabular-nums">340 pts</span>
                                 </div>
-                                <div class="flex items-center justify-between rounded-lg bg-blue-500/15 border border-blue-400/30 px-2.5 py-1.5">
+                                <div class="login-accent-blue flex items-center justify-between rounded-lg px-2.5 py-1.5">
                                     <span class="font-semibold text-blue-200">2º Você</span>
                                     <span class="font-bold text-white tabular-nums">295 pts</span>
                                 </div>
-                                <div class="flex items-center justify-between rounded-lg bg-white/[0.03] px-2.5 py-1.5 text-slate-300">
+                                <div class="login-item flex items-center justify-between rounded-lg px-2.5 py-1.5 text-slate-300">
                                     <span>3º lugar</span>
                                     <span class="font-semibold tabular-nums">260 pts</span>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="col-span-5 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5 flex flex-col justify-between">
+                        <div class="login-subcard col-span-5 rounded-xl p-3.5 flex flex-col justify-between">
                             <div class="space-y-1">
                                 <span class="text-[11px] text-slate-400">Pontuação mensal</span>
                                 <p class="text-xl font-bold text-white tabular-nums">295 pts</p>
                             </div>
-                            <div class="rounded-lg bg-white/[0.04] border border-white/[0.07] px-2.5 py-2 text-[11px] text-slate-300">
+                            <div class="login-pill rounded-lg px-2.5 py-2 text-[11px] text-slate-300">
                                 Faltam <strong class="text-white">+46 pts</strong> para alcançar a liderança.
                             </div>
                         </div>
@@ -328,7 +324,7 @@
             </div>
 
             <!-- Rodape: 3 Pilares -->
-            <div class="relative z-10 grid grid-cols-3 gap-6 border-t border-white/10 pt-6">
+            <div class="login-divider-top relative z-10 grid grid-cols-3 gap-6 pt-6">
                 <div class="space-y-1.5">
                     <div class="flex items-center gap-2 text-xs font-semibold text-white">
                         <ListTodo class="h-3.5 w-3.5 text-blue-400 shrink-0" />
@@ -362,7 +358,7 @@
         </aside>
 
         <!-- Painel Direito: Formulario de Acesso -->
-        <main class="lg:col-span-5 relative flex flex-col justify-between min-h-dvh px-5 py-6 sm:px-10 sm:py-8">
+        <main class="lg:col-span-5 relative flex flex-col justify-between min-h-screen min-h-dvh px-5 py-6 sm:px-10 sm:py-8">
             <!-- Topo: Logo no mobile + Botao de Tema -->
             <div class="flex items-center justify-between lg:justify-end gap-3">
                 <div class="flex lg:hidden items-center gap-2.5">
@@ -484,8 +480,68 @@
     .login-showcase {
         background-color: #060a14;
         background-image:
-            linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-        background-size: 40px 40px;
+            radial-gradient(circle at 0% 0%, rgba(37, 99, 235, 0.28) 0%, rgba(37, 99, 235, 0) 48%),
+            radial-gradient(circle at 90% 100%, rgba(79, 70, 229, 0.22) 0%, rgba(79, 70, 229, 0) 48%),
+            linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+        background-repeat: no-repeat, no-repeat, repeat, repeat;
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .login-pill {
+        background-color: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .login-preview-card {
+        background-color: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        box-shadow: 0 20px 40px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    .login-subcard {
+        background-color: rgba(255, 255, 255, 0.025);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .login-tabs {
+        background-color: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .login-item {
+        background-color: rgba(255, 255, 255, 0.04);
+    }
+
+    .login-subtle-btn {
+        background-color: rgba(255, 255, 255, 0.025);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .login-accent-blue {
+        background-color: rgba(59, 130, 246, 0.16);
+        border: 1px solid rgba(96, 165, 250, 0.32);
+    }
+
+    .login-accent-amber {
+        background-color: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.24);
+    }
+
+    .login-progress-track {
+        background-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .login-dot {
+        background-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .login-divider-bottom {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .login-divider-top {
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
     }
 </style>
