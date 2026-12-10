@@ -43,6 +43,10 @@ export default [
             {
                 path: 'auxiliares',
                 component: () => import('@/modules/aluno/views/Auxiliares.vue')
+            },
+            {
+                path: 'backup',
+                component: () => import('@/modules/aluno/views/Backup.vue')
             }
         ]
     }

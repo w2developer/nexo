@@ -1,7 +1,14 @@
 <script setup>
     import { onMounted } from 'vue';
     import { useRoute } from 'vue-router';
-    import { LayoutDashboard, ListTodo, FileText, FolderOpen, Trophy } from '@lucide/vue';
+    import {
+        LayoutDashboard,
+        ListTodo,
+        FileText,
+        FolderOpen,
+        Trophy,
+        Archive
+    } from '@lucide/vue';
 
     import { useAlunoSessao } from '@/modules/aluno/composables/useAlunoSessao';
     import AppLayout from '@/components/layout/AppLayout.vue';
@@ -44,6 +51,16 @@
                     title: 'Auxiliares',
                     to: '/aluno/auxiliares',
                     icon: FolderOpen
+                }
+            ]
+        },
+        {
+            group: 'Meus Arquivos',
+            items: [
+                {
+                    title: 'Backup de Aula',
+                    to: '/aluno/backup',
+                    icon: Archive
                 }
             ]
         }
