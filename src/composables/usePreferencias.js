@@ -9,11 +9,17 @@ const PERFIS_COM_PREFERENCIAS = new Set(['professor', 'secretaria', 'admin']);
 export const PREFERENCIAS_PADRAO = Object.freeze({
     tema: 'light',
     nomes_maiusculos: false,
-    reorganizar_lista_presenca: true
+    reorganizar_lista_presenca: true,
+    novidades_lidas: []
+});
+
+const criarPreferenciasPadrao = () => ({
+    ...PREFERENCIAS_PADRAO,
+    novidades_lidas: []
 });
 
 // Estado global singleton
-export const preferencias = ref({ ...PREFERENCIAS_PADRAO });
+export const preferencias = ref(criarPreferenciasPadrao());
 
 const carregando = ref(false);
 const salvando = ref(false);
@@ -30,8 +36,9 @@ const decodificarPayloadJwt = (token) => {
         if (partes.length < 2) return null;
 
         const base64 = partes[1].replace(/-/g, '+').replace(/_/g, '/');
+        const padding = '='.repeat((4 - (base64.length % 4)) % 4);
         const jsonString = decodeURIComponent(
-            atob(base64)
+            atob(base64 + padding)
                 .split('')
                 .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
                 .join('')
@@ -67,11 +74,24 @@ const obterSessaoEquipe = () => {
     }
 };
 
+const normalizarListaStrings = (valor) => {
+    if (!Array.isArray(valor)) return [];
+
+    const unicos = new Set();
+    valor.forEach((item) => {
+        if (typeof item === 'string' && item.trim()) {
+            unicos.add(item.trim());
+        }
+    });
+
+    return Array.from(unicos);
+};
+
 const normalizarPreferencias = (dados) => {
     const origem = dados && typeof dados === 'object' && !Array.isArray(dados) ? dados : {};
 
     return {
-        ...PREFERENCIAS_PADRAO,
+        ...criarPreferenciasPadrao(),
         ...origem,
         tema: origem.tema === 'dark' ? 'dark' : 'light',
         nomes_maiusculos:
@@ -81,7 +101,8 @@ const normalizarPreferencias = (dados) => {
         reorganizar_lista_presenca:
             typeof origem.reorganizar_lista_presenca === 'boolean'
                 ? origem.reorganizar_lista_presenca
-                : PREFERENCIAS_PADRAO.reorganizar_lista_presenca
+                : PREFERENCIAS_PADRAO.reorganizar_lista_presenca,
+        novidades_lidas: normalizarListaStrings(origem.novidades_lidas)
     };
 };
 
@@ -121,14 +142,14 @@ export const inicializarPreferenciasCache = () => {
     if (!sessao) {
         usuarioAtualId = null;
         carregado.value = false;
-        preferencias.value = { ...PREFERENCIAS_PADRAO };
+        preferencias.value = criarPreferenciasPadrao();
         initTheme();
         return;
     }
 
     usuarioAtualId = sessao.usuarioId;
     const cache = lerCacheUsuario(sessao.usuarioId);
-    aplicarEstadoPreferencias(cache || PREFERENCIAS_PADRAO);
+    aplicarEstadoPreferencias(cache || criarPreferenciasPadrao());
 };
 
 // Carrega as preferencias salvas no Supabase para o usuario autenticado da equipe
@@ -155,7 +176,7 @@ export const carregarPreferencias = async (forcar = false) => {
 
     // Aplica cache imediato do usuario atual (ou padroes se for primeiro acesso nesta maquina)
     const cache = lerCacheUsuario(sessao.usuarioId);
-    aplicarEstadoPreferencias(cache || PREFERENCIAS_PADRAO);
+    aplicarEstadoPreferencias(cache || criarPreferenciasPadrao());
 
     carregando.value = true;
 
@@ -175,7 +196,9 @@ export const carregarPreferencias = async (forcar = false) => {
                 return preferencias.value;
             }
 
-            const consolidadas = aplicarEstadoPreferencias(data?.preferencias || PREFERENCIAS_PADRAO);
+            const consolidadas = aplicarEstadoPreferencias(
+                data?.preferencias || criarPreferenciasPadrao()
+            );
             salvarCacheUsuario(sessao.usuarioId, consolidadas);
             carregado.value = true;
 
@@ -196,14 +219,19 @@ export const carregarPreferencias = async (forcar = false) => {
 };
 
 // Persiste a alteracao de uma preferencia com atualizacao otimista e rollback em erro
-export const atualizarPreferencia = async (chave, valor) => {
+export const atualizarPreferencia = async (chave, valor, opcoes = {}) => {
+    const { silencioso = false } = opcoes;
     const sessao = obterSessaoEquipe();
 
     if (!sessao) {
         return false;
     }
 
-    const anterior = { ...preferencias.value };
+    const anterior = {
+        ...preferencias.value,
+        novidades_lidas: [...(preferencias.value.novidades_lidas || [])]
+    };
+
     const proximas = aplicarEstadoPreferencias({
         ...anterior,
         [chave]: valor
@@ -232,14 +260,18 @@ export const atualizarPreferencia = async (chave, valor) => {
         console.error(`Erro ao salvar preferência "${chave}":`, err);
         aplicarEstadoPreferencias(anterior);
         salvarCacheUsuario(sessao.usuarioId, anterior);
-        toast.error('Erro ao salvar', 'Não foi possível salvar sua preferência. Tente novamente.');
+
+        if (!silencioso) {
+            toast.error('Erro ao salvar', 'Não foi possível salvar sua preferência. Tente novamente.');
+        }
+
         return false;
     } finally {
         salvando.value = false;
     }
 };
 
-// Restaura todas as preferencias para os valores padrao da Fase 1
+// Restaura as preferencias de interface para os padroes sem apagar o historico de novidades lidas
 export const restaurarPadroes = async () => {
     const sessao = obterSessaoEquipe();
 
@@ -247,8 +279,15 @@ export const restaurarPadroes = async () => {
         return false;
     }
 
-    const anterior = { ...preferencias.value };
-    const padrao = aplicarEstadoPreferencias(PREFERENCIAS_PADRAO);
+    const anterior = {
+        ...preferencias.value,
+        novidades_lidas: [...(preferencias.value.novidades_lidas || [])]
+    };
+
+    const padrao = aplicarEstadoPreferencias({
+        ...criarPreferenciasPadrao(),
+        novidades_lidas: anterior.novidades_lidas
+    });
 
     usuarioAtualId = sessao.usuarioId;
     salvarCacheUsuario(sessao.usuarioId, padrao);
@@ -288,13 +327,14 @@ export const limparPreferencias = () => {
     carregando.value = false;
     salvando.value = false;
     carregado.value = false;
-    preferencias.value = { ...PREFERENCIAS_PADRAO };
+    preferencias.value = criarPreferenciasPadrao();
     reaplicarTemaLocal();
 };
 
 const temaAtual = computed(() => preferencias.value.tema);
 const nomesMaiusculos = computed(() => preferencias.value.nomes_maiusculos);
 const reorganizarListaPresenca = computed(() => preferencias.value.reorganizar_lista_presenca);
+const novidadesLidas = computed(() => preferencias.value.novidades_lidas || []);
 
 export function usePreferencias() {
     return {
@@ -302,6 +342,7 @@ export function usePreferencias() {
         temaAtual,
         nomesMaiusculos,
         reorganizarListaPresenca,
+        novidadesLidas,
         carregando,
         salvando,
         carregado,

@@ -1,5 +1,5 @@
 <script setup>
-    import { inject, ref, onMounted, computed, unref } from 'vue';
+    import { inject, ref, onMounted, computed, unref, watch } from 'vue';
     import { useRouter, useRoute } from 'vue-router';
     import {
         Menu,
@@ -10,21 +10,37 @@
         Bell,
         AlertTriangle,
         Award,
-        CheckCircle2
+        CheckCircle2,
+        Sparkles
     } from '@lucide/vue';
     import Button from '../ui/Button.vue';
     import Dropdown from '../ui/Dropdown.vue';
     import Breadcrumb from '../ui/Breadcrumb.vue';
     import Switch from '@/components/ui/Switch.vue';
+    import NovidadesModal from './NovidadesModal.vue';
     import { useTheme } from '@/composables/useTheme';
     import { usePreferencias } from '@/composables/usePreferencias';
+    import { useNovidadesSistema } from '@/composables/useNovidadesSistema';
 
     import { usePendencias } from '@/composables/usePendencias';
     import { useRealtime } from '@/composables/useRealtime';
 
     const { iniciarConexaoGlobal, desconectarGlobal } = useRealtime();
     const { isDark } = useTheme();
-    const { limparPreferencias } = usePreferencias();
+    const {
+        carregado: preferenciasCarregadas,
+        limparPreferencias
+    } = usePreferencias();
+    const {
+        ehEquipe,
+        possuiNaoLidas,
+        totalNaoLidas,
+        aberturaBloqueada,
+        sincronizarSessaoNovidades,
+        tentarAbrirAutomaticamente,
+        abrirHistoricoNovidades,
+        resetarEstadoNovidades
+    } = useNovidadesSistema();
     const {
         listaFaltantes,
         faltantesAcaoImediata,
@@ -173,12 +189,22 @@
         return totalNotificacoes.value > 99 ? '99+' : String(totalNotificacoes.value);
     });
 
+    // Abre o modal de novidades automaticamente quando as preferencias estiverem carregadas e sem bloqueio
+    watch(
+        [ehEquipe, preferenciasCarregadas, aberturaBloqueada, possuiNaoLidas],
+        () => {
+            tentarAbrirAutomaticamente();
+        },
+        { immediate: true }
+    );
+
     onMounted(() => {
         iniciarConexaoGlobal();
 
         const tipo = (sessionStorage.getItem('tipo_usuario') || '').toLowerCase();
         const nome = sessionStorage.getItem('nome_usuario');
         tipoUsuario.value = tipo;
+        sincronizarSessaoNovidades(tipo);
 
         if (tipo) {
             const formatadorCargos = {
@@ -221,6 +247,7 @@
         sessionStorage.removeItem('resumo_turno_secretaria_visto');
         sessionStorage.removeItem('faixa_pendencias_secretaria_oculta');
 
+        resetarEstadoNovidades();
         limparPreferencias();
         limparDadosGlobais();
         desconectarGlobal();
@@ -245,6 +272,22 @@
                 <Switch id="toggle-tema" v-model="isDark" variant="violet" />
                 <Moon class="w-4 h-4 text-muted-foreground" />
             </div>
+
+            <!-- Botao de Novidades do Sistema (Exclusivo Equipe) -->
+            <button
+                v-if="ehEquipe"
+                type="button"
+                class="relative flex h-9 w-9 items-center justify-center rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                :title="possuiNaoLidas ? `Novidades do sistema (${totalNaoLidas} não lida)` : 'Novidades do sistema'"
+                aria-label="Novidades do sistema"
+                @click="abrirHistoricoNovidades"
+            >
+                <Sparkles class="w-5 h-5" />
+                <span
+                    v-if="possuiNaoLidas"
+                    class="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-indigo-500 ring-2 ring-background"
+                ></span>
+            </button>
 
             <!-- Dropdown do Sino de Notificacoes (Exclusivo Secretaria) -->
             <Dropdown v-if="ehSecretaria" align="right">
@@ -351,4 +394,7 @@
             </Dropdown>
         </div>
     </header>
+
+    <!-- Modal de Novidades do Sistema (Exclusivo Equipe) -->
+    <NovidadesModal v-if="ehEquipe" />
 </template>

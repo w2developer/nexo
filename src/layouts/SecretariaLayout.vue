@@ -13,12 +13,13 @@
         X,
         Settings
     } from '@lucide/vue';
-    import { ref, computed, onMounted } from 'vue';
+    import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
     import { useRouter, useRoute } from 'vue-router';
     import { sincronizarRealtimeAuth } from '@/lib/supabase';
     import { usePendencias } from '@/composables/usePendencias';
     import { useChat } from '@/composables/useChat';
     import { usePreferencias } from '@/composables/usePreferencias';
+    import { useNovidadesSistema } from '@/composables/useNovidadesSistema';
     import ChatWidget from '@/components/chat/ChatWidget.vue';
 
     import AppLayout from '@/components/layout/AppLayout.vue';
@@ -29,6 +30,7 @@
 
     const CHAVE_RESUMO_VISTO = 'resumo_turno_secretaria_visto';
     const CHAVE_FAIXA_OCULTA = 'faixa_pendencias_secretaria_oculta';
+    const BLOQUEIO_NOVIDADES_RESUMO = 'resumo_turno_secretaria';
 
     const router = useRouter();
     const route = useRoute();
@@ -47,9 +49,16 @@
 
     const { initChat } = useChat();
     const { carregarPreferencias } = usePreferencias();
+    const { definirBloqueioAbertura } = useNovidadesSistema();
 
     const modalResumoAberto = ref(false);
     const faixaOculta = ref(sessionStorage.getItem(CHAVE_FAIXA_OCULTA) === '1');
+
+    // Evita empilhar o modal de novidades por cima do Resumo do Turno
+    const jaViuResumoInicial = sessionStorage.getItem(CHAVE_RESUMO_VISTO) === '1';
+    if (!jaViuResumoInicial) {
+        definirBloqueioAbertura(BLOQUEIO_NOVIDADES_RESUMO, true);
+    }
 
     const navigation = [
         {
@@ -133,6 +142,12 @@
         sessionStorage.setItem(CHAVE_FAIXA_OCULTA, '1');
     };
 
+    watch(modalResumoAberto, (aberto) => {
+        if (!aberto) {
+            definirBloqueioAbertura(BLOQUEIO_NOVIDADES_RESUMO, false);
+        }
+    });
+
     onMounted(async () => {
         try {
             const token = sessionStorage.getItem('token_acesso');
@@ -164,7 +179,13 @@
         if (!jaViuResumo && totalPendenciasAtivas.value > 0) {
             modalResumoAberto.value = true;
             sessionStorage.setItem(CHAVE_RESUMO_VISTO, '1');
+        } else {
+            definirBloqueioAbertura(BLOQUEIO_NOVIDADES_RESUMO, false);
         }
+    });
+
+    onUnmounted(() => {
+        definirBloqueioAbertura(BLOQUEIO_NOVIDADES_RESUMO, false);
     });
 </script>
 
