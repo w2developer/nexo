@@ -38,7 +38,7 @@ export const horas = [
 export const RECESSOS_ESCOLARES = [
     {
         nome: 'Recesso de Fim de Ano',
-        inicio: { dia: 22, mes: 12 }, // 22/12
+        inicio: { dia: 21, mes: 12 }, // 21/12
         volta: { dia: 4, mes: 1 }     // 04/01
     }
 ];
