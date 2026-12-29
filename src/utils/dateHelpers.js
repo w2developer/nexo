@@ -1,4 +1,6 @@
-import { diaSemana, horas } from './constants';
+import { diaSemana, horas, RECESSOS_ESCOLARES } from './constants.js';
+
+const MS_POR_DIA = 1000 * 60 * 60 * 24;
 
 export const getDiaAtual = () => {
     const diaIndex = new Date().getDay();
@@ -41,13 +43,58 @@ export const formatarDataBR = (dateStr) => {
     return `${dia}/${mes}/${ano}`;
 };
 
-// Verifica se a data informada tem 14 dias ou mais
+// Calcula dias passados desde uma data ate hoje descontando os recessos escolares anuais
+export const calcularDiasAusencia = (dateStr, dataReferencia = new Date()) => {
+    if (!dateStr) return null;
+
+    const dataBase = parseData(dateStr);
+    if (!dataBase || Number.isNaN(dataBase.getTime())) return null;
+
+    const inicioUtc = Date.UTC(dataBase.getFullYear(), dataBase.getMonth(), dataBase.getDate());
+    const fimUtc = Date.UTC(
+        dataReferencia.getFullYear(),
+        dataReferencia.getMonth(),
+        dataReferencia.getDate()
+    );
+
+    if (fimUtc <= inicioUtc) return 0;
+
+    const diasCorridos = Math.floor((fimUtc - inicioUtc) / MS_POR_DIA);
+    const intervaloInicio = inicioUtc + MS_POR_DIA; // Conta dias apos a data base ate hoje (inclusive)
+
+    const anoInicial = dataBase.getFullYear() - 1;
+    const anoFinal = dataReferencia.getFullYear();
+
+    let diasDeRecesso = 0;
+
+    for (const recesso of RECESSOS_ESCOLARES) {
+        const { inicio, volta } = recesso;
+        const cruzaViradaDeAno =
+            volta.mes < inicio.mes || (volta.mes === inicio.mes && volta.dia < inicio.dia);
+
+        for (let ano = anoInicial; ano <= anoFinal; ano++) {
+            const recInicioUtc = Date.UTC(ano, inicio.mes - 1, inicio.dia);
+            const anoVolta = cruzaViradaDeAno ? ano + 1 : ano;
+            const recUltimoDiaUtc = Date.UTC(anoVolta, volta.mes - 1, volta.dia) - MS_POR_DIA;
+
+            if (recUltimoDiaUtc < recInicioUtc) continue;
+
+            const interInicio = Math.max(intervaloInicio, recInicioUtc);
+            const interFim = Math.min(fimUtc, recUltimoDiaUtc);
+
+            if (interFim >= interInicio) {
+                diasDeRecesso += Math.floor((interFim - interInicio) / MS_POR_DIA) + 1;
+            }
+        }
+    }
+
+    return Math.max(0, diasCorridos - diasDeRecesso);
+};
+
+// Verifica se a data informada tem 14 dias ou mais de ausencia (descontando recessos)
 export const isDuasSemanasAtras = (dateStr) => {
-    if (!dateStr) return false;
-    const dataPresenca = parseData(dateStr);
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-    return Math.floor((hoje - dataPresenca) / (1000 * 60 * 60 * 24)) >= 14;
+    const diasAusente = calcularDiasAusencia(dateStr);
+    return diasAusente !== null && diasAusente >= 14;
 };
 
 // Verifica se a data já passou de hoje

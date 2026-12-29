@@ -31,3 +31,14 @@ export const horas = [
     // {label: '22:00', value: '22:00', turno: 'noite'},
     // {label: '23:00', value: '23:00', turno: 'noite'},
 ];
+
+// Recessos anuais descontados da contagem de alunos faltantes.
+// - inicio: primeiro dia sem aula (nao entra na contagem)
+// - volta: dia de retorno as aulas (a contagem retoma a partir desta data)
+export const RECESSOS_ESCOLARES = [
+    {
+        nome: 'Recesso de Fim de Ano',
+        inicio: { dia: 22, mes: 12 }, // 22/12
+        volta: { dia: 4, mes: 1 }     // 04/01
+    }
+];

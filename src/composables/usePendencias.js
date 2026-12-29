@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue';
 import { supabase } from '@/lib/supabase';
-import { parseData, getUltimaPresenca, getHojeString } from '@/utils/dateHelpers';
+import { parseData, getUltimaPresenca, getHojeString, calcularDiasAusencia } from '@/utils/dateHelpers';
 
 export const META_CONTATOS_DIA = 5;
 
@@ -71,23 +71,24 @@ export function usePendencias() {
 
     const diasPassadosDesde = (dateStr) => {
         const diff = calcularDiferencaDias(dateStr);
-        return diff !== null ? Math.abs(diff) : null;
+        if (diff === null) return null;
+        return diff > 0 ? 0 : Math.abs(diff);
     };
 
-    // 1. Fila de Faltantes (+14 dias)
+    // 1. Fila de Faltantes (+14 dias, descontando recessos escolares)
     const listaFaltantes = computed(() => {
         return matriculas.value
             .filter(m => {
                 if (m.situacao !== 'cursando' || m.ead) return false;
                 const ultimaPresenca = getUltimaPresenca(m.registro_presenca);
                 const dataBase = ultimaPresenca || m.data_inicio;
-                const diasAusente = diasPassadosDesde(dataBase);
+                const diasAusente = calcularDiasAusencia(dataBase);
                 return diasAusente !== null && diasAusente >= 14;
             })
             .map(m => {
                 const ultimaPresenca = getUltimaPresenca(m.registro_presenca);
                 const dataBase = ultimaPresenca || m.data_inicio;
-                const diasAusente = diasPassadosDesde(dataBase);
+                const diasAusente = calcularDiasAusencia(dataBase);
 
                 const historicoContatos = [...(m.registro_contato || [])].sort((a, b) => {
                     const cmpData = (b.data_contato || '').localeCompare(a.data_contato || '');
