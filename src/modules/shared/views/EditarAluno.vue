@@ -468,14 +468,14 @@
                     >
                         <!-- Cabeçalho Retrátil da Matrícula -->
                         <div 
-                            class="flex items-center justify-between gap-3 p-3.5 md:p-4 cursor-pointer hover:bg-muted/60 transition-colors"
+                            class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 p-3.5 md:p-4 cursor-pointer hover:bg-muted/60 transition-colors"
                             @click="toggleMatricula(mat.id)"
                         >
                             <!-- Esquerda: Seta + Nome do Curso + Situação -->
                             <div class="flex items-center gap-3 min-w-0 flex-1">
                                 <div 
                                     class="text-muted-foreground transition-transform duration-300 ease-in-out shrink-0"
-                                    :class="{'rotate-90 text-indigo-600 dark:text-indigo-400': matriculaExpandida === mat.id}"
+                                    :class="{'rotate-90 text-primary': matriculaExpandida === mat.id}"
                                 >
                                     <ChevronRight class="w-5 h-5" />
                                 </div>
@@ -498,7 +498,7 @@
                             </div>
 
                             <!-- Direita: Modalidade / Horas + Botões de Ação -->
-                            <div class="flex items-center gap-2 shrink-0" @click.stop>
+                            <div class="flex flex-wrap items-center justify-end gap-2 pl-8 sm:pl-0 shrink-0" @click.stop>
                                 <Badge v-if="mat.ead" variant="secondary" class="text-xs">
                                     EAD
                                 </Badge>
@@ -510,6 +510,8 @@
                                 <Button 
                                     size="sm" 
                                     variant="outline" 
+                                    aria-label="Histórico de presenças"
+                                    title="Histórico de presenças"
                                     class="bg-background text-foreground hover:bg-muted border-border h-8 px-2.5 text-xs"
                                     @click="router.push(`/${tipoUsuario}/presencas/${mat.id}`)"
                                 >
@@ -520,6 +522,8 @@
                                 <Button 
                                     size="sm" 
                                     variant="outline" 
+                                    aria-label="Grade de horários"
+                                    title="Grade de horários"
                                     class="bg-background text-foreground hover:bg-muted border-border h-8 px-2.5 text-xs"
                                     @click="router.push(`/${tipoUsuario}/horarios/${mat.id}`)"
                                 >
@@ -531,9 +535,12 @@
                                 <Button 
                                     variant="destructive" 
                                     size="sm"
+                                    aria-label="Excluir matrícula"
+                                    title="Excluir matrícula"
+                                    class="h-8 px-2.5"
                                     @click="abrirModalExcluirMatricula(mat)"
                                 >
-                                    <Trash size="14"/>
+                                    <Trash class="w-3.5 h-3.5" />
                                 </Button>
                             </div>
                         </div>
@@ -609,8 +616,6 @@
                     </div>
                 </div>
             </Card>
-            <br>
-            <br>
         </template>
         
         <!-- ========================================== -->
@@ -634,17 +639,14 @@
                     </div>
                 </div>
 
-                <div class="space-y-2">
-                    <label class="text-sm font-medium text-foreground">
+                <div class="space-y-3">
+                    <label class="block text-sm font-medium text-foreground">
                         Para confirmar, digite o nome do curso em letras MAIÚSCULAS:
-                        <br/>
-                        <br/>
-                        <span class="font-bold text-foreground select-all">
-                            {{ getNomeCurso(matriculaParaExcluir.curso_id).toUpperCase() }}
-                        </span>
-                        <br>
-                        <br>
                     </label>
+
+                    <div class="rounded-md border border-border bg-muted/50 px-3 py-2 text-xs font-mono font-bold text-foreground select-all">
+                        {{ getNomeCurso(matriculaParaExcluir.curso_id).toUpperCase() }}
+                    </div>
                     
                     <Input 
                         v-model="textoConfirmacaoExclusao"

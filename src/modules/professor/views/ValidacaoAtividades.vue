@@ -23,6 +23,7 @@
     import FormGroup from '@/components/ui/FormGroup.vue';
     import Modal from '@/components/ui/Modal.vue';
     import Avatar from '@/components/ui/Avatar.vue';
+    import Skeleton from '@/components/ui/Skeleton.vue';
 
     const PRAZO_REVERSAO_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -525,8 +526,25 @@
             </div>
 
             <!-- Estado de Carregamento -->
-            <div v-if="carregando" class="flex-1 flex items-center justify-center p-12 text-sm text-muted-foreground">
-                Carregando solicitações...
+            <div v-if="carregando" class="flex-1 divide-y divide-border" aria-busy="true" aria-label="Carregando solicitações">
+                <div v-for="i in 5" :key="i" class="px-4 py-3.5 lg:px-5 flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-4">
+                    <div class="lg:w-[26%] flex items-center gap-3">
+                        <Skeleton class="h-9 w-9 rounded-full shrink-0" />
+                        <div class="space-y-1.5 flex-1">
+                            <Skeleton class="h-4 w-32" />
+                            <Skeleton class="h-3 w-20" />
+                        </div>
+                    </div>
+                    <div class="flex-1 space-y-1.5">
+                        <Skeleton class="h-4 w-48" />
+                        <Skeleton class="h-3 w-36" />
+                    </div>
+                    <Skeleton class="h-5 w-24 rounded" />
+                    <div class="flex items-center justify-end gap-2 lg:w-44">
+                        <Skeleton class="h-8 w-20 rounded-md" />
+                        <Skeleton class="h-8 w-20 rounded-md" />
+                    </div>
+                </div>
             </div>
 
             <!-- ABA: PENDENTES -->

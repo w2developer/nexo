@@ -22,6 +22,7 @@
     } from '@lucide/vue';
     import { supabase } from '@/lib/supabase';
     import { useTheme } from '@/composables/useTheme';
+    import { decodificarPayloadJwt, obterRotaInicial } from '@/utils/auth';
 
     import Logo from '@/assets/svg/logo.svg';
 
@@ -60,34 +61,13 @@
             if (data.usuario?.nome) {
                 sessionStorage.setItem('nome_usuario', data.usuario.nome);
             } else if (data.token) {
-                // Fallback seguro para UTF-8 caso precise ler o JWT
-                try {
-                    const base64Url = data.token.split('.')[1];
-                    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-                    const jsonString = decodeURIComponent(
-                        atob(base64)
-                            .split('')
-                            .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-                            .join('')
-                    );
-                    const payload = JSON.parse(jsonString);
-
-                    if (payload?.nome) {
-                        sessionStorage.setItem('nome_usuario', payload.nome);
-                    }
-                } catch (e) {
-                    console.error('Erro ao decodificar token no login:', e);
+                const payload = decodificarPayloadJwt(data.token);
+                if (payload?.nome) {
+                    sessionStorage.setItem('nome_usuario', payload.nome);
                 }
             }
 
-            const rotasIniciais = {
-                aluno: '/aluno/painel',
-                professor: '/professor/presenca',
-                secretaria: '/secretaria/dashboard',
-                admin: '/admin'
-            };
-
-            router.push(rotasIniciais[data.tipo] || '/login');
+            router.push(obterRotaInicial(data.tipo));
         } catch (e) {
             erro.value = 'Código inválido ou inativo.';
         } finally {
@@ -418,7 +398,7 @@
                                 autocapitalize="off"
                                 spellcheck="false"
                                 :disabled="carregando"
-                                class="w-full h-11 pl-10 pr-10 rounded-lg border border-border bg-background text-foreground text-sm font-medium placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all disabled:opacity-60"
+                                class="w-full h-11 pl-10 pr-10 rounded-lg border border-border bg-background text-foreground text-base sm:text-sm font-medium placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all disabled:opacity-60"
                             />
                             <button
                                 type="button"

@@ -24,6 +24,7 @@
     import Input from '@/components/ui/Input.vue';
     import FormGroup from '@/components/ui/FormGroup.vue';
     import Modal from '@/components/ui/Modal.vue';
+    import Skeleton from '@/components/ui/Skeleton.vue';
     import ModalConcluirAluno from '@/modules/professor/components/ModalConcluirAluno.vue';
 
     import DashboardAbaFaltantes from '@/modules/shared/components/dashboard/DashboardAbaFaltantes.vue';
@@ -36,7 +37,9 @@
     const route = useRoute();
 
     const basePath = computed(() => {
-        return route.path.startsWith('/secretaria') ? '/secretaria' : '/professor';
+        if (route.path.startsWith('/secretaria')) return '/secretaria';
+        if (route.path.startsWith('/admin')) return '/admin';
+        return '/professor';
     });
 
     const ehSecretaria = computed(() => {
@@ -518,8 +521,22 @@
                 </div>
             </div>
 
-            <div v-if="carregando" class="flex-1 flex items-center justify-center p-12 text-sm text-muted-foreground">
-                Carregando pendências da secretaria...
+            <div v-if="carregando" class="flex-1 divide-y divide-border" aria-busy="true" aria-label="Carregando pendências">
+                <div v-for="i in 5" :key="i" class="flex items-center justify-between gap-4 px-4 py-3.5">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        <Skeleton class="h-10 w-10 rounded-full shrink-0" />
+                        <div class="space-y-2 flex-1 max-w-xs">
+                            <Skeleton class="h-4 w-44" />
+                            <Skeleton class="h-3 w-32" />
+                        </div>
+                    </div>
+                    <Skeleton class="hidden md:block h-4 w-24" />
+                    <Skeleton class="hidden md:block h-6 w-24 rounded-full" />
+                    <div class="flex items-center gap-2 shrink-0">
+                        <Skeleton class="h-8 w-8 rounded-md" />
+                        <Skeleton class="h-8 w-8 rounded-md" />
+                    </div>
+                </div>
             </div>
 
             <div

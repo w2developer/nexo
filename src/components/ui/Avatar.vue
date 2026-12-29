@@ -1,5 +1,5 @@
 <script setup>
-    import { ref, computed } from 'vue';
+    import { ref, computed, watch } from 'vue';
     import { cn } from '@/utils/cn';
     import { getInitials, getAvatarColor } from '@/utils/formatters';
 
@@ -7,11 +7,19 @@
         src: { type: String, default: '' },
         alt: { type: String, default: 'Avatar' },
         name: { type: String, default: '' },
-        initials: { type: String, default: 'WM' },
-        class: { type: String, default: '' }
+        initials: { type: String, default: '?' },
+        class: { type: [String, Array, Object], default: '' }
     });
 
     const imageError = ref(false);
+
+    // Reseta erro quando a URL da imagem mudar dinamicamente
+    watch(
+        () => props.src,
+        () => {
+            imageError.value = false;
+        }
+    );
 
     const onImageError = () => {
         imageError.value = true;
@@ -53,7 +61,7 @@
             v-else
             :class="
                 cn(
-                    'flex h-full w-full items-center justify-center rounded-full text-sm font-semibold',
+                    'flex h-full w-full items-center justify-center rounded-full text-sm font-semibold select-none',
                     classesCor
                 )
             "

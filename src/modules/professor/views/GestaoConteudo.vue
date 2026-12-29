@@ -1,13 +1,13 @@
 <script setup>
-    import { ref, computed, markRaw, onMounted } from 'vue';
+    import { ref, computed, markRaw, defineAsyncComponent, onMounted } from 'vue';
     import { supabase } from '@/lib/supabase';
     import { Plus, Layers, FolderOpen, BookOpen, ClipboardList } from '@lucide/vue';
 
     import Button from '@/components/ui/Button.vue';
 
-    import AbaAuxiliares from '../components/AbaAuxiliares.vue';
-    import AbaApostilas from '../components/AbaApostilas.vue';
-    import AbaAtividades from '../components/AbaAtividades.vue';
+    const AbaAuxiliares = defineAsyncComponent(() => import('../components/AbaAuxiliares.vue'));
+    const AbaApostilas = defineAsyncComponent(() => import('../components/AbaApostilas.vue'));
+    const AbaAtividades = defineAsyncComponent(() => import('../components/AbaAtividades.vue'));
 
     const abaAtiva = ref('auxiliares');
     const abaRef = ref(null);

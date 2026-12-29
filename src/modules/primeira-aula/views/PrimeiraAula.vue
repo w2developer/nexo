@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, defineAsyncComponent, markRaw } from 'vue'
 import {
     ArrowLeft,
     ArrowRight,
@@ -16,21 +16,17 @@ import CardContent from '@/components/ui/CardContent.vue'
 import Button from '@/components/ui/Button.vue'
 import Modal from '@/components/ui/Modal.vue'
 import PrimeiraAulaHeader from '../components/PrimeiraAulaHeader.vue'
-import EtapaClique from '../components/mouse/EtapaClique.vue'
-import EtapaArrastar from '../components/mouse/EtapaArrastar.vue'
-import EtapaDuploClique from '../components/mouse/EtapaDuploClique.vue'
-import EtapaScroll from '../components/mouse/EtapaScroll.vue'
-import EtapaVelocidade from '../components/mouse/EtapaVelocidade.vue'
-import EtapaDigitacao from '../components/teclado/EtapaDigitacao.vue'
-import ResumoFinal from '../components/ResumoFinal.vue'
 import { usePrimeiraAula } from '../composables/usePrimeiraAula'
 
+const EtapaDigitacao = defineAsyncComponent(() => import('../components/teclado/EtapaDigitacao.vue'))
+const ResumoFinal = defineAsyncComponent(() => import('../components/ResumoFinal.vue'))
+
 const COMPONENTES_MOUSE = {
-    clique: EtapaClique,
-    arrastar: EtapaArrastar,
-    'duplo-clique': EtapaDuploClique,
-    scroll: EtapaScroll,
-    velocidade: EtapaVelocidade,
+    clique: markRaw(defineAsyncComponent(() => import('../components/mouse/EtapaClique.vue'))),
+    arrastar: markRaw(defineAsyncComponent(() => import('../components/mouse/EtapaArrastar.vue'))),
+    'duplo-clique': markRaw(defineAsyncComponent(() => import('../components/mouse/EtapaDuploClique.vue'))),
+    scroll: markRaw(defineAsyncComponent(() => import('../components/mouse/EtapaScroll.vue'))),
+    velocidade: markRaw(defineAsyncComponent(() => import('../components/mouse/EtapaVelocidade.vue'))),
 }
 
 const {
@@ -93,7 +89,7 @@ const textoBotaoProximo = () => {
 </script>
 
 <template>
-    <div class="min-h-screen flex flex-col bg-muted/30 dark:bg-background text-foreground transition-colors">
+    <div class="min-h-screen min-h-dvh flex flex-col bg-muted/30 dark:bg-background text-foreground transition-colors">
         <PrimeiraAulaHeader @solicitar-reinicio="modalReinicioAberto = true" />
 
         <!-- Tela Inicial: Mouse e Teclado separados em 2 blocos limpos -->

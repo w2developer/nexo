@@ -1,9 +1,10 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { Search } from '@lucide/vue'
-import { useClickOutside } from '../../composables/useClickOutside'
-import { useCommandMenu } from '../../composables/useCommandMenu'
-import { cn } from '../../utils/cn'
+import { useClickOutside } from '../../composables/useClickOutside';
+import { useCommandMenu } from '../../composables/useCommandMenu';
+import { useScrollLock } from '@/composables/useScrollLock';
+import { cn } from '../../utils/cn';
 
 const props = defineProps({
     actions: {
@@ -12,7 +13,8 @@ const props = defineProps({
     },
 })
 
-const { isOpen, toggle } = useCommandMenu()
+const { isOpen, toggle } = useCommandMenu();
+const { setLocked, unlock } = useScrollLock();
 
 const searchQuery = ref('')
 const selectedIndex = ref(0)
@@ -27,8 +29,11 @@ const handleGlobalKeydown = (e) => {
     }
 }
 
-onMounted(() => document.addEventListener('keydown', handleGlobalKeydown))
-onUnmounted(() => document.removeEventListener('keydown', handleGlobalKeydown))
+onMounted(() => document.addEventListener('keydown', handleGlobalKeydown));
+onUnmounted(() => {
+    document.removeEventListener('keydown', handleGlobalKeydown);
+    unlock();
+});
 
 // Filtra as ações com base na busca
 const filteredActions = computed(() => {
@@ -43,16 +48,14 @@ const filteredActions = computed(() => {
 
 // Reseta o estado e foca no input ao abrir
 watch(isOpen, async (val) => {
+    setLocked(val);
     if (val) {
-        document.body.style.overflow = 'hidden'
-        searchQuery.value = ''
-        selectedIndex.value = 0
-        await nextTick()
-        inputRef.value?.focus()
-    } else {
-        document.body.style.overflow = ''
+        searchQuery.value = '';
+        selectedIndex.value = 0;
+        await nextTick();
+        inputRef.value?.focus();
     }
-})
+});
 
 // Zera a seleção ao digitar
 watch(searchQuery, () => {
@@ -125,8 +128,11 @@ const executeAction = (action) => {
                     <div
                         v-if="isOpen"
                         ref="menuRef"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Menu de comandos"
                         @keydown="handleKeydown"
-                        class="relative flex w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
+                        class="relative flex w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-2xl"
                     >
                         <!-- Input de Busca -->
                         <div class="flex items-center border-b border-border px-4">

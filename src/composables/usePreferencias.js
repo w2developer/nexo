@@ -2,6 +2,7 @@ import { ref, computed } from 'vue';
 import { supabase } from '@/lib/supabase';
 import { toast } from '@/composables/useToast';
 import { initTheme, definirTemaVisual, reaplicarTemaLocal } from '@/composables/useTheme';
+import { decodificarPayloadJwt } from '@/utils/auth';
 
 const PREFIXO_CACHE = 'nexoz_preferencias_';
 const PERFIS_COM_PREFERENCIAS = new Set(['professor', 'secretaria', 'admin']);
@@ -27,29 +28,6 @@ const carregado = ref(false);
 
 let usuarioAtualId = null;
 let promessaCarregamento = null;
-
-const decodificarPayloadJwt = (token) => {
-    if (!token || typeof token !== 'string') return null;
-
-    try {
-        const partes = token.split('.');
-        if (partes.length < 2) return null;
-
-        const base64 = partes[1].replace(/-/g, '+').replace(/_/g, '/');
-        const padding = '='.repeat((4 - (base64.length % 4)) % 4);
-        const jsonString = decodeURIComponent(
-            atob(base64 + padding)
-                .split('')
-                .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-                .join('')
-        );
-
-        return JSON.parse(jsonString);
-    } catch (err) {
-        console.error('Erro ao decodificar token nas preferências:', err);
-        return null;
-    }
-};
 
 const obterSessaoEquipe = () => {
     if (typeof window === 'undefined') return null;

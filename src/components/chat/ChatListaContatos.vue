@@ -55,7 +55,9 @@
                 <!-- Expandir direto pela lista (apenas no modo miniatura em telas md+) -->
                 <button
                     v-if="!chatExpandido"
+                    type="button"
                     @click="toggleExpandirChat"
+                    aria-label="Expandir chat"
                     class="p-2 text-slate-400 dark:text-muted-foreground hover:text-slate-600 dark:hover:text-foreground hover:bg-slate-100 dark:hover:bg-white/10 rounded-full transition-colors cursor-pointer hidden md:flex"
                     title="Expandir chat"
                 >
@@ -64,7 +66,9 @@
 
                 <!-- No modo expandido desktop, o fechamento fica no painel direito -->
                 <button
+                    type="button"
                     @click="toggleWidget"
+                    aria-label="Fechar janela do chat"
                     class="p-2 text-slate-400 dark:text-muted-foreground hover:text-slate-600 dark:hover:text-foreground hover:bg-slate-100 dark:hover:bg-white/10 rounded-full transition-colors cursor-pointer"
                     :class="chatExpandido ? 'md:hidden' : ''"
                     title="Fechar janela"

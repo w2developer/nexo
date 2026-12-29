@@ -1,6 +1,7 @@
 <script setup>
-    import { ref, toRef, provide, watch, onUnmounted, nextTick } from 'vue';
+    import { ref, toRef, provide, watch, onMounted, onUnmounted, nextTick } from 'vue';
     import { useRoute } from 'vue-router';
+    import { useScrollLock } from '@/composables/useScrollLock';
     import Toaster from '../ui/Toaster.vue';
 
     const props = defineProps({
@@ -11,15 +12,22 @@
     });
 
     const route = useRoute();
+    const { setLocked, unlock } = useScrollLock();
 
     // Referencia da tag <main> que controla o scroll
     const mainContent = ref(null);
 
-    // Estado do menu mobile
+    // Estado do menu mobile/tablet
     const isMobileOpen = ref(false);
 
     const toggleMobile = () => {
         isMobileOpen.value = !isMobileOpen.value;
+    };
+
+    const handleKeydown = (e) => {
+        if (e.key === 'Escape' && isMobileOpen.value) {
+            isMobileOpen.value = false;
+        }
     };
 
     // Volta o scroll para o topo (e fecha o menu mobile) ao mudar de rota
@@ -34,18 +42,19 @@
         }
     );
 
-    // Bloqueia scroll quando menu mobile estiver aberto
+    // Bloqueia scroll quando menu lateral estiver aberto em telas < lg
     watch(isMobileOpen, (val) => {
-        if (val) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = '';
-        }
+        setLocked(val);
+    });
+
+    onMounted(() => {
+        document.addEventListener('keydown', handleKeydown);
     });
 
     // Previne travamento de scroll caso o layout seja destruido
     onUnmounted(() => {
-        document.body.style.overflow = '';
+        document.removeEventListener('keydown', handleKeydown);
+        unlock();
     });
 
     // Compartilha os dados reativamente com a Navbar e Sidebar filhas
@@ -55,25 +64,26 @@
 </script>
 
 <template>
-    <div class="flex h-screen overflow-hidden bg-background text-foreground">
+    <div class="flex h-screen h-dvh overflow-hidden bg-background text-foreground">
         <!-- Slot da Sidebar -->
         <slot name="sidebar"></slot>
 
         <!-- Coluna Principal (Navbar + Conteudo) -->
-        <div class="flex flex-col flex-1 overflow-hidden w-full">
+        <div class="flex flex-col flex-1 overflow-hidden w-full min-w-0">
             <!-- Slot da Navbar -->
             <slot name="navbar"></slot>
 
             <!-- Area rolavel do conteudo -->
             <main ref="mainContent" class="flex-1 overflow-y-auto outline-none" tabindex="-1">
-                <slot></slot> 
+                <slot></slot>
             </main>
         </div>
 
-        <!-- Overlay de fundo para mobile -->
+        <!-- Overlay de fundo para mobile e tablet (alinhado com lg:static da Sidebar) -->
         <div
             v-if="isMobileOpen"
-            class="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm md:hidden"
+            class="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs lg:hidden"
+            aria-hidden="true"
             @click="toggleMobile"
         ></div>
 

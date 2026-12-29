@@ -1,12 +1,17 @@
 <script setup>
-    import { ref, watch, nextTick, onUnmounted } from 'vue';
+    import { ref, watch, nextTick, onUnmounted, defineAsyncComponent } from 'vue';
     import { Send, Smile, AtSign, X, ImagePlus, Loader2, Plus, Reply, Image } from '@lucide/vue';
     import { useChat } from '@/composables/useChat';
     import { useTheme } from '@/composables/useTheme';
     import { useClickOutside } from '@/composables/useClickOutside';
     import { formatarNomeExibicao, limparFormatacaoPreview } from '@/utils/chatFormatters';
-    import EmojiPicker from 'vue3-emoji-picker';
-    import 'vue3-emoji-picker/css';
+
+    // Carrega o Emoji Picker (~200 kB) e seu CSS apenas quando o usuario abrir o seletor
+    const EmojiPicker = defineAsyncComponent(async () => {
+        await import('vue3-emoji-picker/css');
+        const modulo = await import('vue3-emoji-picker');
+        return modulo.default || modulo;
+    });
 
     const {
         carregando,
@@ -539,6 +544,7 @@
                     type="button"
                     @click="toggleMenuAcoes"
                     :disabled="carregando || enviando"
+                    aria-label="Mais opções (imagem ou emoji)"
                     class="w-9 h-10 flex items-center justify-center rounded-full transition-all shrink-0 cursor-pointer disabled:opacity-50"
                     :class="mostrarMenuAcoes || mostrarPicker
                         ? 'text-violet-600 dark:text-violet-400 bg-violet-100/70 dark:bg-violet-500/20'
@@ -566,6 +572,7 @@
 
                 <button
                     type="submit"
+                    aria-label="Enviar mensagem"
                     :disabled="(!novaMensagem.trim() && !imagemSelecionada) || enviando || carregando"
                     class="w-10 h-10 flex items-center justify-center bg-violet-600 text-white rounded-full hover:bg-violet-700 disabled:opacity-50 disabled:scale-95 transition-all shrink-0 shadow-md cursor-pointer"
                 >

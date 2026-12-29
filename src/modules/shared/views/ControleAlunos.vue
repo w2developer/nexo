@@ -21,6 +21,7 @@
     import Badge from '@/components/ui/Badge.vue';
     import Avatar from '@/components/ui/Avatar.vue';
     import Pagination from '@/components/ui/Pagination.vue';
+    import Skeleton from '@/components/ui/Skeleton.vue';
 
     import SublistaMatriculas from '../components/SublistaMatriculas.vue';
     import ModalExcluirAluno from '../components/ModalExcluirAluno.vue';
@@ -280,8 +281,21 @@
                 </div>
             </div>
 
-            <div v-if="carregando" class="flex-1 flex items-center justify-center p-12 text-sm text-muted-foreground">
-                Carregando dados dos alunos...
+            <div v-if="carregando" class="flex-1 divide-y divide-border" aria-busy="true" aria-label="Carregando dados dos alunos">
+                <div v-for="i in 6" :key="i" class="flex items-center justify-between gap-4 px-4 py-3.5">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        <Skeleton class="h-5 w-5 rounded shrink-0" />
+                        <Skeleton class="h-10 w-10 rounded-full shrink-0" />
+                        <div class="space-y-2 flex-1 max-w-xs">
+                            <Skeleton class="h-4 w-44" />
+                            <Skeleton class="h-3 w-28 md:hidden" />
+                        </div>
+                    </div>
+                    <Skeleton class="hidden md:block h-4 w-24" />
+                    <Skeleton class="hidden md:block h-4 w-20" />
+                    <Skeleton class="hidden md:block h-6 w-16 rounded-full" />
+                    <Skeleton class="h-8 w-8 rounded-md shrink-0" />
+                </div>
             </div>
 
             <div

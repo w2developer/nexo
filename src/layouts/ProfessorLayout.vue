@@ -13,6 +13,7 @@
     import { computed, onMounted, onUnmounted } from 'vue';
 
     import { sincronizarRealtimeAuth } from '@/lib/supabase';
+    import { obterSessaoAtual } from '@/utils/auth';
     import { useChat } from '@/composables/useChat';
     import { useSolicitacoesAtividades } from '@/composables/useSolicitacoesAtividades';
     import { usePreferencias } from '@/composables/usePreferencias';
@@ -107,21 +108,16 @@
 
     onMounted(() => {
         try {
-            const token = sessionStorage.getItem('token_acesso');
+            const sessao = obterSessaoAtual();
 
-            if (token) {
+            if (sessao.token) {
                 sincronizarRealtimeAuth();
                 carregarPreferencias();
                 iniciarMonitoramentoSolicitacoes();
 
-                const payload = JSON.parse(atob(token.split('.')[1]));
-
-                if (payload && payload.sub) {
-                    const idDoUsuario = payload.sub;
-                    const tipoChat = payload.tipo === 'aluno' ? 'aluno' : 'usuario';
-                    const nomeDoUsuario = payload.nome || 'Usuário Logado';
-
-                    initChat(idDoUsuario, nomeDoUsuario, tipoChat);
+                if (sessao.id) {
+                    const tipoChat = sessao.tipo === 'aluno' ? 'aluno' : 'usuario';
+                    initChat(sessao.id, sessao.nome || 'Usuário Logado', tipoChat);
                 }
             } else {
                 console.warn('Nenhum token de acesso encontrado. O chat não foi inicializado.');
@@ -146,7 +142,7 @@
             <Navbar />
         </template>
 
-        <div class="mx-auto p-4 pb-24">
+        <div class="mx-auto w-full max-w-7xl p-4 sm:p-6 pb-24">
             <RouterView />
         </div>
 

@@ -1,13 +1,15 @@
 <script setup>
-    import { onMounted, onUnmounted } from 'vue';
+    import { defineAsyncComponent, onMounted, onUnmounted } from 'vue';
     import { MessageCircle, X } from '@lucide/vue';
     import { useChat } from '@/composables/useChat';
-    import ChatListaContatos from './ChatListaContatos.vue';
-    import ChatCabecalho from './ChatCabecalho.vue';
-    import ChatMensagens from './ChatMensagens.vue';
-    import ChatBarraEnvio from './ChatBarraEnvio.vue';
     import ChatModalPermissao from './ChatModalPermissao.vue';
-    import ChatEstadoVazio from './ChatEstadoVazio.vue';
+
+    // Carrega os paineis do chat sob demanda apenas quando o usuario abrir o widget
+    const ChatListaContatos = defineAsyncComponent(() => import('./ChatListaContatos.vue'));
+    const ChatCabecalho = defineAsyncComponent(() => import('./ChatCabecalho.vue'));
+    const ChatMensagens = defineAsyncComponent(() => import('./ChatMensagens.vue'));
+    const ChatBarraEnvio = defineAsyncComponent(() => import('./ChatBarraEnvio.vue'));
+    const ChatEstadoVazio = defineAsyncComponent(() => import('./ChatEstadoVazio.vue'));
 
     const {
         colegaAtivo,

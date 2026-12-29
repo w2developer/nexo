@@ -15,6 +15,7 @@
     import Input from '@/components/ui/Input.vue';
     import Badge from '@/components/ui/Badge.vue';
     import Avatar from '@/components/ui/Avatar.vue';
+    import Skeleton from '@/components/ui/Skeleton.vue';
 
     const route = useRoute();
     const router = useRouter();
@@ -202,7 +203,7 @@
         <Card>
             <CardContent class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="flex items-center gap-3 min-w-0 flex-1">
-                    <Button variant="outline" size="sm" @click="router.back()" class="px-2.5 shrink-0">
+                    <Button variant="outline" size="sm" aria-label="Voltar" title="Voltar" @click="router.back()" class="px-2.5 shrink-0">
                         <ArrowLeft class="w-4 h-4" />
                     </Button>
 
@@ -210,47 +211,66 @@
                         <Avatar :name="dadosMatricula.aluno?.nome" class="shrink-0" />
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-2">
-                                <h2 class="font-bold text-base sm:text-lg text-slate-900 leading-tight truncate">
+                                <h2 class="font-bold text-base sm:text-lg text-foreground leading-tight truncate">
                                     {{ formatarNome(dadosMatricula.aluno?.nome) }}
                                 </h2>
                             </div>
-                            <p class="text-xs text-slate-500 truncate">
-                                Curso: <span class="font-medium text-slate-700">{{ dadosMatricula.curso?.nome }}</span>
+                            <p class="text-xs text-muted-foreground truncate">
+                                Curso: <span class="font-medium text-foreground/90">{{ dadosMatricula.curso?.nome }}</span>
                             </p>
                         </div>
                     </template>
-                    <div v-else class="text-sm text-muted-foreground">Carregando dados...</div>
+                    <div v-else class="flex items-center gap-3 flex-1">
+                        <Skeleton class="h-10 w-10 rounded-full shrink-0" />
+                        <div class="space-y-1.5">
+                            <Skeleton class="h-4 w-44" />
+                            <Skeleton class="h-3 w-32" />
+                        </div>
+                    </div>
                 </div>
 
                 <div v-if="!carregando" class="flex items-center gap-2 shrink-0">
-                    <Badge variant="info" class="text-xs">
+                    <Badge variant="info" class="text-xs tabular-nums">
                         Total: {{ presencas.length }} {{ presencas.length === 1 ? 'presença' : 'presenças' }}
                     </Badge>
                 </div>
             </CardContent>
         </Card>
 
-        <div v-if="carregando" class="p-12 text-center text-muted-foreground">
-            Carregando histórico de presenças...
-        </div>
+        <Card v-if="carregando" class="overflow-hidden" aria-busy="true" aria-label="Carregando histórico de presenças">
+            <div class="divide-y divide-border">
+                <div v-for="i in 4" :key="i" class="p-4 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <Skeleton class="h-8 w-8 rounded-full shrink-0" />
+                        <div class="space-y-1.5">
+                            <Skeleton class="h-4 w-28" />
+                            <Skeleton class="h-3 w-40" />
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <Skeleton class="h-8 w-8 rounded-md" />
+                        <Skeleton class="h-8 w-8 rounded-md" />
+                    </div>
+                </div>
+            </div>
+        </Card>
 
         <template v-else>
             <!-- Seção 1: Lançar Nova Presença -->
             <Card>
                 <CardHeader class="p-4 border-b border-border flex flex-row items-center gap-2">
-
-                    <h3 class="font-bold text-base text-slate-900">Registrar Presença</h3>
+                    <h3 class="font-bold text-base text-foreground">Registrar Presença</h3>
                 </CardHeader>
                 <CardContent class="p-4">
                     <div class="flex flex-col sm:flex-row sm:items-end gap-3 max-w-md">
                         <div class="flex-1">
                             <FormGroup label="Data da Presença" id="nova-presenca">
-                                <Input v-model="novaData" type="date" />
+                                <Input id="nova-presenca" v-model="novaData" type="date" />
                             </FormGroup>
                         </div>
                         <Button 
                             variant="default" 
-                            class="h-10 shrink-0" 
+                            class="h-9 shrink-0" 
                             @click="adicionarPresenca" 
                             :disabled="adicionando"
                         >
@@ -265,7 +285,7 @@
             <Card class="overflow-hidden">
                 <CardHeader class="p-4 border-b border-border flex flex-row items-center justify-between">
                     <div class="flex items-center gap-2">
-                        <h3 class="font-bold text-base text-slate-900">
+                        <h3 class="font-bold text-base text-foreground tabular-nums">
                             Histórico de Presenças ({{ presencas.length }})
                         </h3>
                     </div>
@@ -279,24 +299,24 @@
                     <div 
                         v-for="(item, index) in presencas" 
                         :key="item.id"
-                        class="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50/60 transition-colors"
+                        class="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-muted/50 transition-colors"
                     >
                         <!-- Modo Visualização -->
                         <template v-if="editandoId !== item.id">
                             <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs shrink-0">
+                                <div class="w-8 h-8 rounded-full bg-primary/15 text-primary flex items-center justify-center font-bold text-xs tabular-nums shrink-0">
                                     {{ presencas.length - index }}
                                 </div>
-                                <div>
+                                <div class="min-w-0">
                                     <div class="flex items-center gap-2">
-                                        <span class="font-semibold text-sm sm:text-base text-slate-900">
+                                        <span class="font-semibold text-sm sm:text-base text-foreground tabular-nums">
                                             {{ formatarDataBR(item.data_presenca) }}
                                         </span>
                                         <Badge v-if="index === 0" variant="success" class="text-[10px]">
                                             Última
                                         </Badge>
                                     </div>
-                                    <p v-if="item.criado_em" class="text-xs text-slate-400">
+                                    <p v-if="item.criado_em" class="text-xs text-muted-foreground tabular-nums">
                                         Lançado em {{ formatarDataBR(item.criado_em.split('T')[0]) }} às {{ formatarHora(item.criado_em) }}
                                     </p>
                                 </div>
@@ -306,7 +326,9 @@
                                 <Button 
                                     variant="ghost" 
                                     size="sm" 
-                                    class="h-8 px-2 text-slate-500 hover:text-slate-900"
+                                    aria-label="Editar data da presença"
+                                    title="Editar data"
+                                    class="h-8 px-2 text-muted-foreground hover:text-foreground"
                                     @click="iniciarEdicao(item)"
                                     :disabled="processandoId === item.id"
                                 >
@@ -315,7 +337,9 @@
                                 <Button 
                                     variant="ghost" 
                                     size="sm" 
-                                    class="h-8 px-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50"
+                                    aria-label="Excluir presença"
+                                    title="Excluir presença"
+                                    class="h-8 px-2 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-500/10"
                                     @click="excluirPresenca(item.id)"
                                     :disabled="processandoId === item.id"
                                 >
@@ -334,6 +358,8 @@
                                 <Button 
                                     variant="default" 
                                     size="sm" 
+                                    aria-label="Salvar data"
+                                    title="Salvar"
                                     class="h-8 px-2.5"
                                     @click="salvarEdicao(item.id)"
                                     :disabled="processandoId === item.id"
@@ -343,6 +369,8 @@
                                 <Button 
                                     variant="outline" 
                                     size="sm" 
+                                    aria-label="Cancelar edição"
+                                    title="Cancelar"
                                     class="h-8 px-2.5"
                                     @click="cancelarEdicao"
                                     :disabled="processandoId === item.id"

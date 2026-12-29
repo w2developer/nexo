@@ -15,6 +15,7 @@
     import Card from '@/components/ui/Card.vue';
     import CardContent from '@/components/ui/CardContent.vue';
     import Button from '@/components/ui/Button.vue';
+    import Skeleton from '@/components/ui/Skeleton.vue';
 
     const router = useRouter();
     const { alunoId, carregarSessaoAluno } = useAlunoSessao();
@@ -171,13 +172,35 @@
             </div>
         </div>
 
-        <!-- Carregando -->
-        <Card v-if="carregando">
-            <CardContent class="p-10 text-center space-y-2 text-muted-foreground">
-                <Loader2 class="w-6 h-6 mx-auto animate-spin text-primary" />
-                <p class="text-sm">Carregando ranking...</p>
-            </CardContent>
-        </Card>
+        <!-- Carregando (Skeleton) -->
+        <div v-if="carregando" class="space-y-4" aria-busy="true" aria-label="Carregando ranking">
+            <Card>
+                <CardContent class="p-4 sm:p-5 flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <Skeleton class="h-11 w-11 rounded-xl shrink-0" />
+                        <div class="space-y-2">
+                            <Skeleton class="h-4 w-28" />
+                            <Skeleton class="h-3 w-44" />
+                        </div>
+                    </div>
+                    <Skeleton class="h-7 w-16" />
+                </CardContent>
+            </Card>
+            <Card class="overflow-hidden">
+                <div class="divide-y divide-border">
+                    <div v-for="i in 6" :key="i" class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5">
+                        <div class="flex items-center gap-3.5">
+                            <Skeleton class="h-8 w-8 rounded-lg shrink-0" />
+                            <div class="space-y-1.5">
+                                <Skeleton class="h-4 w-36" />
+                                <Skeleton class="h-3 w-20" />
+                            </div>
+                        </div>
+                        <Skeleton class="h-4 w-14" />
+                    </div>
+                </div>
+            </Card>
+        </div>
 
         <!-- Erro -->
         <Card v-else-if="erro">

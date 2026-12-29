@@ -16,6 +16,7 @@
     import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
     import { useRouter, useRoute } from 'vue-router';
     import { sincronizarRealtimeAuth } from '@/lib/supabase';
+    import { obterSessaoAtual } from '@/utils/auth';
     import { usePendencias } from '@/composables/usePendencias';
     import { useChat } from '@/composables/useChat';
     import { usePreferencias } from '@/composables/usePreferencias';
@@ -150,20 +151,15 @@
 
     onMounted(async () => {
         try {
-            const token = sessionStorage.getItem('token_acesso');
+            const sessao = obterSessaoAtual();
 
-            if (token) {
+            if (sessao.token) {
                 sincronizarRealtimeAuth();
                 carregarPreferencias();
 
-                const payload = JSON.parse(atob(token.split('.')[1]));
-
-                if (payload && payload.sub) {
-                    const idDoUsuario = payload.sub;
-                    const tipoChat = payload.tipo === 'aluno' ? 'aluno' : 'usuario';
-                    const nomeDoUsuario = payload.nome || 'Usuário Logado';
-
-                    initChat(idDoUsuario, nomeDoUsuario, tipoChat);
+                if (sessao.id) {
+                    const tipoChat = sessao.tipo === 'aluno' ? 'aluno' : 'usuario';
+                    initChat(sessao.id, sessao.nome || 'Usuário Logado', tipoChat);
                 }
             } else {
                 console.warn('Nenhum token de acesso encontrado. O chat não foi inicializado.');
@@ -204,7 +200,7 @@
             v-if="exibirFaixaTopo"
             class="border-b border-amber-500/25 bg-amber-500/10 px-4 py-2 text-xs"
         >
-            <div class="mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div class="mx-auto w-full max-w-7xl flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-foreground">
                     <span class="inline-flex items-center gap-1.5 font-semibold text-amber-800 dark:text-amber-300">
                         <AlertTriangle class="w-3.5 h-3.5 shrink-0" />
@@ -276,7 +272,7 @@
             </div>
         </div>
 
-        <div class="mx-auto p-4 pb-24">
+        <div class="mx-auto w-full max-w-7xl p-4 sm:p-6 pb-24">
             <RouterView />
         </div>
 

@@ -2,12 +2,20 @@
     import {
         List,
         ListChecks,
+        ListTodo,
         ListPlus,
-        LayoutDashboard
+        RefreshCw,
+        LayoutDashboard,
+        FolderCog,
+        ClipboardCheck,
+        Settings
     } from '@lucide/vue';
     import { onMounted } from 'vue';
 
+    import { sincronizarRealtimeAuth } from '@/lib/supabase';
+    import { obterSessaoAtual } from '@/utils/auth';
     import { useChat } from '@/composables/useChat';
+    import { usePreferencias } from '@/composables/usePreferencias';
     import ChatWidget from '@/components/chat/ChatWidget.vue';
 
     import AppLayout from '@/components/layout/AppLayout.vue';
@@ -15,6 +23,7 @@
     import Navbar from '@/components/layout/Navbar.vue';
 
     const { initChat } = useChat();
+    const { carregarPreferencias } = usePreferencias();
 
     const navigation = [
         {
@@ -22,7 +31,7 @@
             items: [
                 {
                     title: 'Dashboard',
-                    to: '/secretaria/dashboard',
+                    to: '/admin/dashboard',
                     icon: LayoutDashboard
                 }
             ]
@@ -31,19 +40,54 @@
             group: 'Gestão de Alunos',
             items: [
                 {
+                    title: 'Marcar Presença',
+                    to: '/admin/presenca',
+                    icon: ListTodo
+                },
+                {
                     title: 'Controle de Alunos',
-                    to: '/secretaria/alunos',
+                    to: '/admin/alunos',
                     icon: List
                 },
                 {
                     title: 'Controle de Concluídos',
-                    to: '/secretaria/concluidos',
+                    to: '/admin/concluidos',
                     icon: ListChecks
                 },
                 {
+                    title: 'Controle de Rematrícula',
+                    to: '/admin/rematricula',
+                    icon: RefreshCw
+                },
+                {
                     title: 'Cadastrar Aluno',
-                    to: '/secretaria/cadastrar-aluno',
+                    to: '/admin/cadastrar-aluno',
                     icon: ListPlus
+                }
+            ]
+        },
+        {
+            group: 'Conteúdo e Atividades',
+            items: [
+                {
+                    title: 'Validação de Atividades',
+                    to: '/admin/validacao-atividades',
+                    icon: ClipboardCheck
+                },
+                {
+                    title: 'Gestão de Conteúdo',
+                    to: '/admin/gestao-de-conteudo',
+                    icon: FolderCog
+                }
+            ]
+        },
+        {
+            group: 'Sistema',
+            items: [
+                {
+                    title: 'Preferências',
+                    to: '/admin/preferencias',
+                    icon: Settings
                 }
             ]
         }
@@ -51,17 +95,15 @@
 
     onMounted(() => {
         try {
-            const token = sessionStorage.getItem('token_acesso');
+            const sessao = obterSessaoAtual();
 
-            if (token) {
-                const payload = JSON.parse(atob(token.split('.')[1]));
+            if (sessao.token) {
+                sincronizarRealtimeAuth();
+                carregarPreferencias();
 
-                if (payload && payload.sub) {
-                    const idDoUsuario = payload.sub;
-                    const tipoChat = payload.tipo === 'aluno' ? 'aluno' : 'usuario';
-                    const nomeDoUsuario = payload.nome || 'Usuário Logado';
-
-                    initChat(idDoUsuario, nomeDoUsuario, tipoChat);
+                if (sessao.id) {
+                    const tipoChat = sessao.tipo === 'aluno' ? 'aluno' : 'usuario';
+                    initChat(sessao.id, sessao.nome || 'Usuário Logado', tipoChat);
                 }
             } else {
                 console.warn('Nenhum token de acesso encontrado. O chat não foi inicializado.');
@@ -82,7 +124,7 @@
             <Navbar />
         </template>
 
-        <div class="mx-auto p-4 pb-24">
+        <div class="mx-auto w-full max-w-7xl p-4 sm:p-6 pb-24">
             <RouterView />
         </div>
 

@@ -1,5 +1,5 @@
 <script setup>
-    import { ref, nextTick, onUnmounted } from 'vue';
+    import { ref, nextTick, onUnmounted, useId } from 'vue';
     import { cn } from '@/utils/cn';
 
     const props = defineProps({
@@ -7,6 +7,7 @@
         position: { type: String, default: 'top' } // top, bottom, right, left
     });
 
+    const tooltipId = useId();
     const isVisible = ref(false);
     const triggerRef = ref(null);
     const tooltipRef = ref(null);
@@ -40,7 +41,7 @@
             left = rect.right + gap;
         }
 
-        // Impede que o tooltip ultrapasse as laterais da tela
+        // Impede que o tooltip ultrapasse as laterais ou topo/base da tela
         left = Math.max(margemTela, Math.min(left, window.innerWidth - tip.width - margemTela));
         top = Math.max(margemTela, Math.min(top, window.innerHeight - tip.height - margemTela));
 
@@ -48,6 +49,7 @@
     };
 
     const mostrar = () => {
+        if (!props.content) return;
         isVisible.value = true;
         atualizarPosicao();
         window.addEventListener('scroll', esconder, true);
@@ -69,10 +71,11 @@
     <div
         ref="triggerRef"
         class="inline-flex"
+        :aria-describedby="isVisible ? tooltipId : undefined"
         @mouseenter="mostrar"
         @mouseleave="esconder"
-        @focus="mostrar"
-        @blur="esconder"
+        @focusin="mostrar"
+        @focusout="esconder"
     >
         <slot />
 
@@ -87,11 +90,13 @@
             >
                 <div
                     v-if="isVisible && content"
+                    :id="tooltipId"
+                    role="tooltip"
                     ref="tooltipRef"
                     :style="{ top: `${coords.top}px`, left: `${coords.left}px` }"
                     :class="
                         cn(
-                            'fixed z-[9999] rounded-md bg-foreground px-2.5 py-1.5 text-xs font-medium text-background shadow-lg whitespace-nowrap pointer-events-none'
+                            'fixed z-[9999] max-w-xs rounded-md bg-foreground px-2.5 py-1.5 text-xs font-medium text-background shadow-lg text-center pointer-events-none'
                         )
                     "
                 >

@@ -1,5 +1,4 @@
 import { createApp } from 'vue';
-import { createPinia } from 'pinia';
 
 import './assets/css/global.css';
 
@@ -11,7 +10,6 @@ inicializarPreferenciasCache();
 
 const app = createApp(App);
 
-app.use(createPinia());
 app.use(router);
 
 app.mount('#app');

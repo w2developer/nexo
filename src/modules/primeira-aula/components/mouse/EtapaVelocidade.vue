@@ -305,7 +305,7 @@ onUnmounted(() => {
                             <RotateCcw class="w-4 h-4" />
                             <span>Bater recorde</span>
                         </Button>
-                        <Button variant="sucess" class="gap-2" @click="emit('avancar')">
+                        <Button variant="success" class="gap-2" @click="emit('avancar')">
                             <span>Ir para Teclado</span>
                             <ArrowRight class="w-4 h-4" />
                         </Button>

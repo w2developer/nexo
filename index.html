@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8">
     <link rel="icon" type="image/svg+xml" href="/logo.svg">
@@ -7,18 +7,61 @@
     <meta name="google-adsense-account" content="ca-pub-8743596305548294">
     <title>NexoZ</title>
 
+    <!-- Aplica tema salvo antes do primeiro paint para evitar flash branco (FOUC) -->
+    <script>
+      (function () {
+        try {
+          var escuro = false;
+          var token = sessionStorage.getItem('token_acesso');
+          var tipo = (sessionStorage.getItem('tipo_usuario') || '').toLowerCase();
+
+          if (token && (tipo === 'professor' || tipo === 'secretaria' || tipo === 'admin')) {
+            var partes = token.split('.');
+            if (partes.length >= 2) {
+              var b64 = partes[1].replace(/-/g, '+').replace(/_/g, '/');
+              var payload = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)));
+              if (payload && payload.sub) {
+                var prefBruta = localStorage.getItem('nexoz_preferencias_' + payload.sub);
+                if (prefBruta) {
+                  escuro = JSON.parse(prefBruta).tema === 'dark';
+                }
+              }
+            }
+          } else {
+            escuro = localStorage.getItem('w2_tema') === 'dark';
+          }
+
+          if (escuro) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-2PK4KVDVDX"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
-    
+
       gtag('config', 'G-2PK4KVDVDX');
     </script>
 
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8743596305548294"
-         crossorigin="anonymous"></script>
+    <!-- Carrega AdSense apenas fora de sessoes autenticadas para preservar foco e performance -->
+    <script>
+      (function () {
+        try {
+          if (!sessionStorage.getItem('token_acesso')) {
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8743596305548294';
+            s.crossOrigin = 'anonymous';
+            document.head.appendChild(s);
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

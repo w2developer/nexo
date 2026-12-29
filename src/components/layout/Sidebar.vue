@@ -39,7 +39,7 @@
             }
         };
 
-        fonte.forEach(entry => {
+        fonte.forEach((entry) => {
             if (Array.isArray(entry?.items)) {
                 descarregarSoltos();
                 secoes.push({
@@ -58,6 +58,7 @@
 
 <template>
     <aside
+        aria-label="Menu lateral"
         :class="
             cn(
                 'fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-background transition-transform duration-300 lg:static lg:translate-x-0',
@@ -66,20 +67,32 @@
         "
     >
         <!-- Header -->
-        <div class="flex h-16 items-center justify-between border-b border-border px-4">
-            <img
-                src="/logo.svg"
-                alt="NexoZ Logo"
-                class="h-8 w-auto cursor-pointer hover:opacity-80 transition-opacity"
+        <div class="flex h-16 items-center justify-between border-b border-border px-4 shrink-0">
+            <button
+                type="button"
+                aria-label="Ir para a página inicial"
+                class="flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:opacity-80 transition-opacity cursor-pointer"
                 @click="irParaHome"
-            />
-            <Button variant="ghost" size="icon" class="lg:hidden" @click="toggleMobile">
+            >
+                <img
+                    src="/logo.svg"
+                    alt="NexoZ"
+                    class="h-8 w-auto"
+                />
+            </button>
+            <Button
+                variant="ghost"
+                size="icon"
+                class="lg:hidden"
+                aria-label="Fechar menu"
+                @click="toggleMobile"
+            >
                 <X class="h-5 w-5" />
             </Button>
         </div>
 
         <!-- Links organizados por grupos -->
-        <nav class="flex-1 overflow-y-auto p-3 space-y-5">
+        <nav aria-label="Navegação principal" class="flex-1 overflow-y-auto p-3 space-y-5">
             <div
                 v-for="(section, index) in navigationSections"
                 :key="section.group || `section-${index}`"

@@ -1,5 +1,5 @@
 <script setup>
-    import { ref, computed, onMounted, onUnmounted } from 'vue';
+    import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
     import { supabase } from '@/lib/supabase';
     import {
         Search,
@@ -19,15 +19,35 @@
     import Dropdown from '@/components/ui/Dropdown.vue';
     import Input from '@/components/ui/Input.vue';
     import Avatar from '@/components/ui/Avatar.vue';
+    import Pagination from '@/components/ui/Pagination.vue';
+    import Skeleton from '@/components/ui/Skeleton.vue';
     import SeletorStatusCertificado from '@/modules/shared/components/SeletorStatusCertificado.vue';
     import concluidosPdf from '@/assets/pdf/concluidos.pdf';
+
+    const ITENS_POR_PAGINA = 20;
 
     // Estados
     const alunos = ref([]);
     const carregando = ref(true);
     const termoPesquisa = ref('');
+    const termoPesquisaDebounced = ref('');
     const filtroCertificado = ref('todos');
+    const paginaAtual = ref(1);
     let realtimeChannel = null;
+    let buscaTimer = null;
+    let realtimeTimer = null;
+
+    watch(termoPesquisa, (novoValor) => {
+        clearTimeout(buscaTimer);
+        buscaTimer = setTimeout(() => {
+            termoPesquisaDebounced.value = novoValor;
+            paginaAtual.value = 1;
+        }, 150);
+    });
+
+    watch(filtroCertificado, () => {
+        paginaAtual.value = 1;
+    });
 
     // Normaliza as matriculas concluidas preservando a ordenacao alfabetica dos alunos
     const matriculasConcluidas = computed(() => {
@@ -83,13 +103,16 @@
     });
 
     const limparFiltros = () => {
+        clearTimeout(buscaTimer);
         termoPesquisa.value = '';
+        termoPesquisaDebounced.value = '';
         filtroCertificado.value = 'todos';
+        paginaAtual.value = 1;
     };
 
     // Filtro combinado por status do certificado e busca textual
     const itensFiltrados = computed(() => {
-        const termo = termoPesquisa.value.toLowerCase().trim();
+        const termo = termoPesquisaDebounced.value.toLowerCase().trim();
 
         return matriculasConcluidas.value.filter(item => {
             if (
@@ -107,6 +130,11 @@
 
             return nome.includes(termo) || codigo.includes(termo) || curso.includes(termo);
         });
+    });
+
+    const itensPaginados = computed(() => {
+        const inicio = (paginaAtual.value - 1) * ITENS_POR_PAGINA;
+        return itensFiltrados.value.slice(inicio, inicio + ITENS_POR_PAGINA);
     });
 
     // Altera situacao da matricula (remove dos concluidos)
@@ -170,18 +198,27 @@
         }
     };
 
+    const agendarAtualizacaoRealtime = () => {
+        clearTimeout(realtimeTimer);
+        realtimeTimer = setTimeout(() => {
+            buscarAlunos(true);
+        }, 300);
+    };
+
     // Ciclo de vida e Realtime
     onMounted(() => {
         buscarAlunos();
 
         realtimeChannel = supabase
             .channel('controle_concluidos_changes')
-            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'aluno' }, () => buscarAlunos(true))
-            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'matricula' }, () => buscarAlunos(true))
+            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'aluno' }, agendarAtualizacaoRealtime)
+            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'matricula' }, agendarAtualizacaoRealtime)
             .subscribe();
     });
 
     onUnmounted(() => {
+        clearTimeout(buscaTimer);
+        clearTimeout(realtimeTimer);
         if (realtimeChannel) supabase.removeChannel(realtimeChannel);
     });
 </script>
@@ -239,8 +276,19 @@
                 </div>
             </div>
 
-            <div v-if="carregando" class="flex-1 flex items-center justify-center p-12 text-sm text-muted-foreground">
-                Carregando dados dos alunos concluídos...
+            <div v-if="carregando" class="flex-1 divide-y divide-border" aria-busy="true" aria-label="Carregando alunos concluídos">
+                <div v-for="i in 6" :key="i" class="flex items-center justify-between gap-4 px-4 py-3.5">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        <Skeleton class="h-10 w-10 rounded-full shrink-0" />
+                        <div class="space-y-2 flex-1 max-w-xs">
+                            <Skeleton class="h-4 w-44" />
+                            <Skeleton class="h-3 w-32" />
+                        </div>
+                    </div>
+                    <Skeleton class="hidden md:block h-4 w-24" />
+                    <Skeleton class="hidden md:block h-8 w-32 rounded-md" />
+                    <Skeleton class="h-8 w-8 rounded-md shrink-0" />
+                </div>
             </div>
 
             <div
@@ -275,10 +323,10 @@
                     <div class="w-16 text-center shrink-0">Ações</div>
                 </div>
 
-                <!-- Linhas -->
-                <div class="divide-y divide-border">
+                <!-- Linhas paginadas -->
+                <div class="flex-1 divide-y divide-border">
                     <div
-                        v-for="item in itensFiltrados"
+                        v-for="item in itensPaginados"
                         :key="item.id"
                         class="flex items-start md:items-center justify-between gap-3 md:gap-4 px-3 py-3 md:px-4 md:py-3.5 hover:bg-muted/50 transition-colors"
                     >
@@ -366,6 +414,12 @@
                         </div>
                     </div>
                 </div>
+
+                <Pagination
+                    v-model="paginaAtual"
+                    :total-items="itensFiltrados.length"
+                    :items-per-page="ITENS_POR_PAGINA"
+                />
             </div>
         </Card>
     </div>

@@ -20,6 +20,7 @@
     import Card from '@/components/ui/Card.vue';
     import CardContent from '@/components/ui/CardContent.vue';
     import Button from '@/components/ui/Button.vue';
+    import Skeleton from '@/components/ui/Skeleton.vue';
 
     const router = useRouter();
     const { alunoId, primeiroNome, carregarSessaoAluno } = useAlunoSessao();
@@ -421,13 +422,37 @@
             </h1>
         </div>
 
-        <!-- Carregando -->
-        <Card v-if="carregando">
-            <CardContent class="p-10 text-center space-y-2 text-muted-foreground">
-                <Loader2 class="w-6 h-6 mx-auto animate-spin text-primary" />
-                <p class="text-sm">Carregando...</p>
-            </CardContent>
-        </Card>
+        <!-- Carregando (Skeleton estrutural para evitar Layout Shift) -->
+        <div v-if="carregando" class="space-y-6" aria-busy="true" aria-label="Carregando painel">
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+                <div v-for="i in 3" :key="'kpi-' + i" class="rounded-xl border border-border bg-card p-3.5 sm:p-4 space-y-2.5">
+                    <Skeleton class="h-3.5 w-16" />
+                    <Skeleton class="h-7 w-12" />
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <Skeleton class="h-4 w-28" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                    <div v-for="i in 3" :key="'curso-' + i" class="rounded-xl border border-border bg-card p-4 space-y-4">
+                        <div class="flex items-start gap-3">
+                            <Skeleton class="h-9 w-9 rounded-lg shrink-0" />
+                            <div class="space-y-2 flex-1">
+                                <Skeleton class="h-4 w-3/4" />
+                                <Skeleton class="h-3 w-1/2" />
+                            </div>
+                        </div>
+                        <div class="pt-3 border-t border-border/70 space-y-2">
+                            <div class="flex justify-between">
+                                <Skeleton class="h-3 w-20" />
+                                <Skeleton class="h-3 w-8" />
+                            </div>
+                            <Skeleton class="h-1.5 w-full rounded-full" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <!-- Erro -->
         <Card v-else-if="erroCarregamento">

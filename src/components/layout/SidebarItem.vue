@@ -1,5 +1,5 @@
 <script setup>
-    import { ref, computed, inject } from 'vue';
+    import { ref, computed, inject, watch } from 'vue';
     import { useRoute } from 'vue-router';
     import { ChevronDown } from '@lucide/vue';
     import { cn } from '../../utils/cn';
@@ -13,8 +13,21 @@
 
     const route = useRoute();
 
-    const isOpen = ref(false);
     const hasChildren = computed(() => Boolean(props.item.children?.length));
+
+    const hasActiveChild = computed(() => {
+        if (!hasChildren.value) return false;
+        return props.item.children.some(
+            (child) => child.to && (route.path === child.to || route.path.startsWith(`${child.to}/`))
+        );
+    });
+
+    const isOpen = ref(hasActiveChild.value);
+
+    // Mantem submenu aberto automaticamente quando alguma rota filha estiver ativa
+    watch(hasActiveChild, (ativo) => {
+        if (ativo) isOpen.value = true;
+    });
 
     const isActive = computed(() => {
         if (!props.item.to) return false;
@@ -47,8 +60,17 @@
         <!-- Renderiza como botao se tiver filhos (Submenu) -->
         <button
             v-if="hasChildren"
+            type="button"
+            :aria-expanded="isOpen"
             @click="isOpen = !isOpen"
-            class="flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground text-muted-foreground cursor-pointer"
+            :class="
+                cn(
+                    'flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors cursor-pointer',
+                    hasActiveChild
+                        ? 'bg-primary/10 text-primary'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                )
+            "
         >
             <div class="flex items-center gap-3 min-w-0">
                 <component :is="item.icon" v-if="item.icon" class="h-4 w-4 shrink-0" />
@@ -64,6 +86,7 @@
             v-else
             :to="item.to"
             @click="closeMobile"
+            :aria-current="isActive ? 'page' : undefined"
             :class="
                 cn(
                     'flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
@@ -110,12 +133,13 @@
                 )
             "
         >
-            <ul class="overflow-hidden">
-                <div class="mt-1 space-y-1 pl-9 pb-1">
+            <div class="overflow-hidden">
+                <ul class="mt-1 space-y-1 pl-9 pb-1">
                     <li v-for="child in item.children" :key="child.title">
                         <router-link
                             :to="child.to"
                             @click="closeMobile"
+                            :aria-current="route.path === child.to ? 'page' : undefined"
                             :class="
                                 cn(
                                     'block rounded-md px-3 py-2 text-sm font-medium transition-colors',
@@ -128,8 +152,8 @@
                             {{ child.title }}
                         </router-link>
                     </li>
-                </div>
-            </ul>
+                </ul>
+            </div>
         </div>
     </li>
 </template>

@@ -24,6 +24,7 @@
 
     import { usePendencias } from '@/composables/usePendencias';
     import { useRealtime } from '@/composables/useRealtime';
+    import { obterRotaInicial, obterSessaoAtual } from '@/utils/auth';
 
     const { iniciarConexaoGlobal, desconectarGlobal } = useRealtime();
     const { isDark } = useTheme();
@@ -50,6 +51,7 @@
         limparDadosGlobais
     } = usePendencias();
 
+    const isMobileOpen = inject('isMobileOpen', ref(false));
     const toggleMobile = inject('toggleMobile');
     const router = useRouter();
     const route = useRoute();
@@ -65,11 +67,7 @@
 
     const breadcrumbItems = computed(() => {
         const role = tipoUsuario.value || 'aluno';
-        let basePath = `/${role}`;
-        if (role === 'aluno') basePath += '/painel';
-        else if (role === 'professor') basePath += '/presenca';
-        else if (role === 'secretaria') basePath += '/dashboard';
-        else if (role === 'admin') basePath = '/admin';
+        const basePath = obterRotaInicial(role);
 
         const items = [{ label: 'Início', to: basePath, icon: 'home' }];
         const currentPath = route.path;
@@ -133,6 +131,13 @@
         }
 
         return items;
+    });
+
+    // Titulo compacto exibido na barra superior no mobile (< md)
+    const tituloMobile = computed(() => {
+        const ultimo = breadcrumbItems.value[breadcrumbItems.value.length - 1];
+        if (!ultimo || ultimo.label === 'Início') return 'NexoZ';
+        return ultimo.label;
     });
 
     // Notificacoes estruturadas para a Secretaria
@@ -201,8 +206,8 @@
     onMounted(() => {
         iniciarConexaoGlobal();
 
-        const tipo = (sessionStorage.getItem('tipo_usuario') || '').toLowerCase();
-        const nome = sessionStorage.getItem('nome_usuario');
+        const sessao = obterSessaoAtual();
+        const tipo = sessao.tipo;
         tipoUsuario.value = tipo;
         sincronizarSessaoNovidades(tipo);
 
@@ -218,21 +223,8 @@
                 (tipo.charAt(0).toUpperCase() + tipo.slice(1));
         }
 
-        if (nome) {
-            nomeUsuario.value = nome;
-        } else {
-            const token = sessionStorage.getItem('token_acesso');
-            if (token) {
-                try {
-                    const payload = JSON.parse(atob(token.split('.')[1]));
-                    if (payload && payload.nome) {
-                        nomeUsuario.value = payload.nome;
-                        sessionStorage.setItem('nome_usuario', payload.nome);
-                    }
-                } catch (e) {
-                    console.error('Erro ao decodificar token:', e);
-                }
-            }
+        if (sessao.nome) {
+            nomeUsuario.value = sessao.nome;
         }
 
         if (tipo === 'secretaria') {
@@ -257,11 +249,21 @@
 </script>
 
 <template>
-    <header class="flex h-16 items-center justify-between border-b border-border bg-background px-4 shadow-sm">
-        <div class="flex items-center">
-            <Button variant="ghost" size="icon" class="mr-2 lg:hidden" @click="toggleMobile">
+    <header class="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-4 shadow-sm">
+        <div class="flex items-center min-w-0 flex-1">
+            <Button
+                variant="ghost"
+                size="icon"
+                class="mr-2 lg:hidden shrink-0"
+                :aria-label="isMobileOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'"
+                :aria-expanded="isMobileOpen"
+                @click="toggleMobile"
+            >
                 <Menu class="h-5 w-5" />
             </Button>
+            <span class="md:hidden text-sm font-semibold tracking-tight text-foreground truncate">
+                {{ tituloMobile }}
+            </span>
             <Breadcrumb :items="breadcrumbItems" class="hidden md:flex ml-2" />
         </div>
 
@@ -370,7 +372,12 @@
             <!-- Dropdown de Usuario -->
             <Dropdown align="right">
                 <template #trigger>
-                    <button class="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer">
+                    <button
+                        type="button"
+                        aria-label="Menu do usuário"
+                        title="Conta e sessão"
+                        class="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer"
+                    >
                         <User class="h-5 w-5" />
                     </button>
                 </template>

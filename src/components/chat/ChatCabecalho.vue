@@ -24,7 +24,9 @@
         <div class="flex items-center gap-3 min-w-0">
             <!-- Botão de fechar conversa (Voltar) -->
             <button
+                type="button"
                 @click="fecharChat"
+                aria-label="Voltar para a lista de conversas"
                 class="p-2 text-slate-400 dark:text-muted-foreground hover:text-slate-700 dark:hover:text-foreground hover:bg-slate-100 dark:hover:bg-white/10 rounded-full transition-colors shrink-0 cursor-pointer"
                 title="Fechar conversa"
             >
@@ -56,7 +58,9 @@
         <div class="flex items-center gap-1.5 shrink-0">
             <!-- Botão Expandir / Reduzir (Oculto em telas pequenas) -->
             <button
+                type="button"
                 @click="toggleExpandirChat"
+                :aria-label="chatExpandido ? 'Reduzir chat' : 'Expandir chat'"
                 class="p-2 text-slate-400 dark:text-muted-foreground hover:text-slate-700 dark:hover:text-foreground hover:bg-slate-100 dark:hover:bg-white/10 rounded-full transition-colors cursor-pointer hidden md:flex"
                 :title="chatExpandido ? 'Reduzir chat' : 'Expandir chat'"
             >
@@ -66,7 +70,9 @@
 
             <!-- Botão Fechar Janela -->
             <button
+                type="button"
                 @click="fecharChateWidget"
+                aria-label="Fechar janela do chat"
                 class="p-2 text-slate-400 dark:text-muted-foreground hover:text-slate-700 dark:hover:text-foreground hover:bg-slate-100 dark:hover:bg-white/10 rounded-full transition-colors cursor-pointer"
                 title="Fechar janela"
             >

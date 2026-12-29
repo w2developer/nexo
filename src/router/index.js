@@ -1,33 +1,36 @@
 // src/router/index.js
 
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router';
 
-import alunoRoutes from '@/modules/aluno/routers/alunoRoutes.js'
-import professorRoutes from '@/modules/professor/routers/professorRoutes.js'
-import secretariaRoutes from '@/modules/secretaria/routers/secretariaRoutes.js'
+import alunoRoutes from '@/modules/aluno/routers/alunoRoutes.js';
+import professorRoutes from '@/modules/professor/routers/professorRoutes.js';
+import secretariaRoutes from '@/modules/secretaria/routers/secretariaRoutes.js';
+import sharedRoutes from '@/modules/shared/routers/sharedRoutes.js';
+import { obterRotaInicial } from '@/utils/auth';
+
+const devRoutes = import.meta.env.DEV
+    ? [
+          {
+              path: '/test',
+              component: () => import('@/views/Test.vue')
+          },
+          {
+              path: '/seed',
+              component: () => import('@/views/SeedData.vue')
+          }
+      ]
+    : [];
 
 const routes = [
     {
         path: '/',
         redirect: () => {
-            const token = sessionStorage.getItem('token_acesso')
-            const tipo = sessionStorage.getItem('tipo_usuario')
+            const token = sessionStorage.getItem('token_acesso');
+            const tipo = sessionStorage.getItem('tipo_usuario');
 
-            if (!token || !tipo) return '/login'
-
-            const rotasIniciais = {
-                aluno: '/aluno/painel',
-                professor: '/professor/presenca',
-                secretaria: '/secretaria/dashboard',
-                admin: '/admin',
-            }
-
-            return rotasIniciais[tipo] || '/login'
-        },
-    },
-    {
-        path: '/test',
-        component: () => import('@/views/Test.vue'),
+            if (!token || !tipo) return '/login';
+            return obterRotaInicial(tipo);
+        }
     },
 
     // Rotas de Autenticação
@@ -37,11 +40,11 @@ const routes = [
     {
         path: '/primeira-aula',
         name: 'primeira-aula',
-        component: () => import('@/modules/primeira-aula/views/PrimeiraAula.vue'),
+        component: () => import('@/modules/primeira-aula/views/PrimeiraAula.vue')
     },
 
-    // Rota Temporária para Testes
-    { path: '/seed', component: () => import('../views/SeedData.vue') },
+    // Rotas auxiliares apenas em desenvolvimento
+    ...devRoutes,
 
     // Rotas Aluno
     ...alunoRoutes,
@@ -52,37 +55,62 @@ const routes = [
     // Rotas Secretaria
     ...secretariaRoutes,
 
-    // Rotas Admin (Acesso total)
+    // Rotas Admin (Acesso completo)
     {
         path: '/admin',
         component: () => import('@/layouts/AdminLayout.vue'),
         meta: { roles: ['admin'] },
+        children: [
+            {
+                path: '',
+                redirect: '/admin/dashboard'
+            },
+            {
+                path: 'dashboard',
+                component: () => import('@/modules/shared/views/Dashboard.vue')
+            },
+            {
+                path: 'presenca',
+                component: () => import('@/modules/professor/views/Presenca.vue')
+            },
+            {
+                path: 'validacao-atividades',
+                component: () => import('@/modules/professor/views/ValidacaoAtividades.vue')
+            },
+            {
+                path: 'gestao-de-conteudo',
+                component: () => import('@/modules/professor/views/GestaoConteudo.vue')
+            },
+            ...sharedRoutes
+        ]
     },
-]
 
-const router = createRouter({ history: createWebHistory('/nexo/'), routes })
+    // Fallback para URLs inexistentes
+    {
+        path: '/:pathMatch(.*)*',
+        redirect: '/'
+    }
+];
 
-router.beforeEach((to, from) => {
-    const token = sessionStorage.getItem('token_acesso')
-    const tipo = sessionStorage.getItem('tipo_usuario')
-    const rolesPermitidas = to.meta.roles
+const router = createRouter({ history: createWebHistory('/nexo/'), routes });
+
+router.beforeEach((to) => {
+    const token = sessionStorage.getItem('token_acesso');
+    const tipo = (sessionStorage.getItem('tipo_usuario') || '').toLowerCase();
+    const rolesPermitidas = to.meta.roles;
 
     // Se a rota for livre (sem meta.roles), deixa passar
-    if (!rolesPermitidas) return true
+    if (!rolesPermitidas) return true;
 
     // Se a rota for protegida e não houver token, manda pro login
-    if (!token) return '/login'
+    if (!token) return '/login';
 
-    // Se o usuário tentar acessar uma rota da qual não tem permissão
+    // Se o usuário tentar acessar uma rota da qual não tem permissão (fail-closed)
     if (!rolesPermitidas.includes(tipo)) {
-        // Manda de volta para a respectiva tela inicial
-        if (tipo === 'aluno') return '/aluno/painel'
-        if (tipo === 'professor') return '/professor/presenca'
-        if (tipo === 'secretaria') return '/secretaria/dashboard'
-        if (tipo === 'admin') return '/admin'
+        return obterRotaInicial(tipo);
     }
 
-    return true
-})
+    return true;
+});
 
-export default router
+export default router;
